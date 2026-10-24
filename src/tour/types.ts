@@ -42,6 +42,22 @@ export type SceneElement<L> = {
   build(ctx: BuildContext<L>): Object3D;
 };
 
+export type Bounds2D = { x0: number; z0: number; x1: number; z1: number };
+
+export type Collider2D =
+  | ({ kind: "box" } & Bounds2D)
+  | { kind: "circle"; x: number; z: number; r: number };
+
+export type WalkConfig = {
+  spawn: { x: number; z: number; yaw: number }; // yaw 0 = mirando a -z
+  eyeHeight: number;
+  radius: number;
+  speed: number;
+  colliders: Collider2D[];
+  curtainColliders: Collider2D[]; // activos solo con las cortinas bajas
+  walkable: Bounds2D; // red de seguridad final (centro de la persona)
+};
+
 export type TourScene = {
   palette: { roof: string };
   build(ctx: EngineContext): { root: Group; roofGroup: Group; curtains: Object3D[] };
@@ -50,4 +66,5 @@ export type TourScene = {
   background: string;
   fog: { near: number; far: number };
   targetBounds: Bounds;
+  walk?: WalkConfig;
 };
