@@ -16,6 +16,9 @@ let backPending = false;
 
 type Status = "unsupported" | "loading" | "ready" | "error";
 
+// Cada tramo del fundido al entrar o salir de caminar: a negro, corte, y de vuelta.
+export const FADE_MS = 200;
+
 type TourOverlayProps = { scene: TourSceneId; venueName: string; theme: VenueTheme; onClose: () => void };
 
 const buttonClass =
@@ -32,11 +35,15 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
   const [roofVisible, setRoofVisible] = useState(true);
   const [curtainsOpen, setCurtainsOpen] = useState(true);
   const [hasCurtains, setHasCurtains] = useState(false);
+  const [walking, setWalking] = useState(false);
+  const [canWalk, setCanWalk] = useState(false);
+  const [veil, setVeil] = useState<"opaque" | "clear">("clear");
   const shouldAnimate = useShouldAnimate();
   const hostRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const controllerRef = useRef<TourController | null>(null);
+  const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestClose = useEffectEvent(onClose);
 
   useEffect(() => {
@@ -88,6 +95,9 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
     };
   }, []);
 
+  // Cerrar a mitad del fundido: el corte no llega a un controlador ya liberado.
+  useEffect(() => () => cancelFade(fadeTimerRef), []);
+
   // Bloqueo anidado sobre el de CardShell (ya liberado: solo se abre con el sobre abierto).
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -123,6 +133,7 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
         }
         controllerRef.current = controller;
         setHasCurtains(controller.hasCurtains);
+        setCanWalk(controller.canWalk);
         setStatus("ready");
       },
       () => {
@@ -139,6 +150,9 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
   const retry = () => {
     // Reintentar desaparece al cargar: el foco no puede quedar en un nodo que se va.
     closeRef.current?.focus();
+    cancelFade(fadeTimerRef);
+    setVeil("clear");
+    setWalking(false);
     setView("out");
     setRoofVisible(true);
     setCurtainsOpen(true);
@@ -146,9 +160,39 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
     setAttempt((n) => n + 1);
   };
 
+  // Entrar o salir de caminar pasa por el velo; un toque con el fundido en curso se ignora.
+  // Con reduced motion el corte es directo, sin velo.
+  const switchWalk = (apply: () => void) => {
+    if (fadeTimerRef.current !== null) return;
+    if (!shouldAnimate) {
+      apply();
+      return;
+    }
+    setVeil("opaque");
+    fadeTimerRef.current = setTimeout(() => {
+      fadeTimerRef.current = null;
+      apply();
+      setVeil("clear");
+    }, FADE_MS);
+  };
+
+  const toggleWalking = () => {
+    const next = !walking;
+    switchWalk(() => {
+      controllerRef.current?.setWalking(next);
+      setWalking(next);
+    });
+  };
+
   const selectView = (next: TourView) => {
-    controllerRef.current?.setView(next);
-    setView(next);
+    const apply = () => {
+      // Caminando, setView ya saca al motor del modo.
+      controllerRef.current?.setView(next);
+      setView(next);
+      setWalking(false);
+    };
+    if (walking) switchWalk(apply);
+    else apply();
   };
 
   const toggleRoof = () => {
@@ -176,10 +220,10 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
       <div className="relative z-10 flex flex-wrap items-center gap-2 p-3">
         {status === "ready" ? (
           <>
-            <button type="button" aria-pressed={view === "out"} className={toggleClass(view === "out")} onClick={() => selectView("out")}>
+            <button type="button" aria-pressed={!walking && view === "out"} className={toggleClass(!walking && view === "out")} onClick={() => selectView("out")}>
               Afuera
             </button>
-            <button type="button" aria-pressed={view === "in"} className={toggleClass(view === "in")} onClick={() => selectView("in")}>
+            <button type="button" aria-pressed={!walking && view === "in"} className={toggleClass(!walking && view === "in")} onClick={() => selectView("in")}>
               Adentro
             </button>
             <button type="button" aria-pressed={!roofVisible} className={toggleClass(!roofVisible)} onClick={toggleRoof}>
@@ -188,6 +232,11 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
             {hasCurtains ? (
               <button type="button" aria-pressed={!curtainsOpen} className={toggleClass(!curtainsOpen)} onClick={toggleCurtains}>
                 {curtainsOpen ? "Bajar cortinas" : "Subir cortinas"}
+              </button>
+            ) : null}
+            {canWalk ? (
+              <button type="button" aria-pressed={walking} className={toggleClass(walking)} onClick={toggleWalking}>
+                {walking ? "Vista aérea" : "Caminar"}
               </button>
             ) : null}
           </>
@@ -200,6 +249,15 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
       <div className="relative flex-1">
         {supported ? (
           <div data-testid="tour-canvas-host" aria-hidden="true" className="absolute inset-0" style={{ touchAction: "none" }} ref={hostRef} />
+        ) : null}
+        {supported ? (
+          <div
+            data-testid="walk-veil"
+            data-state={veil}
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 bg-black transition-opacity ${veil === "opaque" ? "opacity-100" : "opacity-0"}`}
+            style={{ transitionDuration: `${FADE_MS}ms` }}
+          />
         ) : null}
         {status === "loading" ? (
           <TourLoader />
@@ -223,6 +281,12 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
     </div>,
     document.body,
   );
+}
+
+function cancelFade(timerRef: { current: ReturnType<typeof setTimeout> | null }) {
+  if (timerRef.current === null) return;
+  clearTimeout(timerRef.current);
+  timerRef.current = null;
 }
 
 // Tab y Shift+Tab ciclan entre los botones habilitados del diálogo; con el foco

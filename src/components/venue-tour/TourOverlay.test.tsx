@@ -1,8 +1,8 @@
 import { StrictMode } from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { TourOverlay } from "@/components/venue-tour/TourOverlay";
+import { FADE_MS, TourOverlay } from "@/components/venue-tour/TourOverlay";
 import { loadTourScene } from "@/tour/registry";
 import type { TourModule } from "@/tour/types";
 import { hasWebGL } from "@/tour/webgl";
@@ -81,10 +81,10 @@ describe("TourOverlay", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("los botones siguen el orden Afuera, Adentro, Sin techo, Bajar cortinas, Cerrar", async () => {
+  it("los botones siguen el orden Afuera, Adentro, Sin techo, Bajar cortinas, Caminar, Cerrar", async () => {
     renderOverlay();
     await screen.findByRole("button", { name: "Afuera" });
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Afuera", "Adentro", "Sin techo", "Bajar cortinas", "Cerrar"]);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Afuera", "Adentro", "Sin techo", "Bajar cortinas", "Caminar", "Cerrar"]);
   });
 
   it("Afuera y Adentro llaman a setView y aria-pressed sigue la vista activa", async () => {
@@ -374,5 +374,139 @@ describe("TourOverlay", () => {
     expect(loadTourScene).toHaveBeenCalledTimes(2);
     expect(mount).toHaveBeenCalledTimes(1);
     expect(controller.dispose).not.toHaveBeenCalled();
+  });
+
+  describe("caminar", () => {
+    // Se espera la escena con reloj real (findBy) y recién ahí se congela el tiempo.
+    const renderReady = async () => {
+      const utils = renderOverlay();
+      await screen.findByRole("button", { name: "Afuera" });
+      vi.useFakeTimers();
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      return utils;
+    };
+    const click = (name: string) => act(() => fireEvent.click(screen.getByRole("button", { name })));
+    const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+    const veil = () => screen.getByTestId("walk-veil");
+
+    it("sin canWalk no muestra Caminar", async () => {
+      controller.canWalk = false;
+      renderOverlay();
+      await screen.findByRole("button", { name: "Afuera" });
+      expect(screen.queryByRole("button", { name: "Caminar" })).not.toBeInTheDocument();
+    });
+
+    it("Caminar funde, entra y pasa a Vista aérea con aria-pressed", async () => {
+      await renderReady();
+      expect(screen.getByRole("button", { name: "Caminar" })).toHaveAttribute("aria-pressed", "false");
+      expect(veil()).toHaveAttribute("data-state", "clear");
+      click("Caminar");
+      expect(veil()).toHaveAttribute("data-state", "opaque");
+      expect(controller.setWalking).not.toHaveBeenCalled();
+      advance(FADE_MS);
+      expect(controller.setWalking).toHaveBeenCalledTimes(1);
+      expect(controller.setWalking).toHaveBeenCalledWith(true);
+      expect(screen.getByRole("button", { name: "Vista aérea" })).toHaveAttribute("aria-pressed", "true");
+      expect(veil()).toHaveAttribute("data-state", "clear");
+      // Caminando ninguna vista aérea está activa.
+      expect(screen.getByRole("button", { name: "Afuera" })).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByRole("button", { name: "Adentro" })).toHaveAttribute("aria-pressed", "false");
+    });
+
+    it("Vista aérea vuelve y restaura Afuera pressed", async () => {
+      await renderReady();
+      click("Caminar");
+      advance(FADE_MS);
+      click("Vista aérea");
+      expect(veil()).toHaveAttribute("data-state", "opaque");
+      advance(FADE_MS);
+      expect(controller.setWalking).toHaveBeenLastCalledWith(false);
+      expect(screen.getByRole("button", { name: "Caminar" })).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByRole("button", { name: "Afuera" })).toHaveAttribute("aria-pressed", "true");
+      expect(veil()).toHaveAttribute("data-state", "clear");
+    });
+
+    it("con reduced motion entra sin fundido", async () => {
+      reducedMotion.value = true;
+      await renderReady();
+      const states: (string | null)[] = [];
+      const observer = new MutationObserver(() => states.push(veil().getAttribute("data-state")));
+      observer.observe(veil(), { attributes: true, attributeFilter: ["data-state"] });
+      onTestFinished(() => observer.disconnect());
+      click("Caminar");
+      expect(controller.setWalking).toHaveBeenCalledWith(true);
+      expect(screen.getByRole("button", { name: "Vista aérea" })).toHaveAttribute("aria-pressed", "true");
+      advance(FADE_MS);
+      await act(async () => {});
+      expect(controller.setWalking).toHaveBeenCalledTimes(1);
+      expect(veil()).toHaveAttribute("data-state", "clear");
+      expect(states).not.toContain("opaque");
+    });
+
+    it("Adentro caminando sale del modo y va a Adentro", async () => {
+      await renderReady();
+      click("Caminar");
+      advance(FADE_MS);
+      controller.setView.mockClear();
+      click("Adentro");
+      expect(veil()).toHaveAttribute("data-state", "opaque");
+      expect(controller.setView).not.toHaveBeenCalled();
+      advance(FADE_MS);
+      expect(controller.setView).toHaveBeenCalledTimes(1);
+      expect(controller.setView).toHaveBeenCalledWith("in");
+      // El motor sale del modo con setView: no hace falta setWalking(false).
+      expect(controller.setWalking).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("button", { name: "Caminar" })).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByRole("button", { name: "Adentro" })).toHaveAttribute("aria-pressed", "true");
+      expect(veil()).toHaveAttribute("data-state", "clear");
+    });
+
+    it("un segundo toque durante el fundido se ignora", async () => {
+      await renderReady();
+      click("Caminar");
+      click("Caminar");
+      advance(FADE_MS);
+      expect(controller.setWalking).toHaveBeenCalledTimes(1);
+      expect(controller.setWalking).toHaveBeenCalledWith(true);
+      expect(screen.getByRole("button", { name: "Vista aérea" })).toHaveAttribute("aria-pressed", "true");
+      advance(FADE_MS);
+      expect(controller.setWalking).toHaveBeenCalledTimes(1);
+    });
+
+    it("cerrar durante el fundido no llama a setWalking", async () => {
+      const { unmount } = await renderReady();
+      click("Caminar");
+      unmount();
+      expect(controller.dispose).toHaveBeenCalledTimes(1);
+      // El corte pendiente se cancela, no solo cae sobre un controllerRef ya vacío.
+      expect(vi.getTimerCount()).toBe(0);
+      advance(FADE_MS);
+      expect(controller.setWalking).not.toHaveBeenCalled();
+      expect(controller.setView).not.toHaveBeenCalled();
+    });
+
+    it("Reintentar vuelve a vista aérea", async () => {
+      await renderReady();
+      click("Caminar");
+      advance(FADE_MS);
+      act(() => mount.mock.calls[0][1].onContextLost());
+      vi.useRealTimers();
+      await userEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+      expect(await screen.findByRole("button", { name: "Caminar" })).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByRole("button", { name: "Afuera" })).toHaveAttribute("aria-pressed", "true");
+      expect(veil()).toHaveAttribute("data-state", "clear");
+    });
+
+    it("Reintentar durante el fundido cancela la transición", async () => {
+      await renderReady();
+      click("Caminar");
+      act(() => mount.mock.calls[0][1].onContextLost());
+      click("Reintentar");
+      advance(FADE_MS);
+      expect(controller.setWalking).not.toHaveBeenCalled();
+      expect(veil()).toHaveAttribute("data-state", "clear");
+    });
   });
 });
