@@ -15,6 +15,7 @@ import { galleryCurtains } from "./gallery-curtains";
 import { galleryRoof } from "./gallery-roof";
 import { garland } from "./garland";
 import { ground } from "./ground";
+import { mannequin } from "./mannequin";
 import { park } from "./park";
 import { patio } from "./patio";
 import { pergola } from "./pergola";
@@ -49,4 +50,5 @@ export const ELEMENTS: readonly SceneElement<BarbatosLayout>[] = [
   vegetation,
   garland,
   tables,
+  mannequin,
 ];

@@ -23,7 +23,7 @@ describe("ELEMENTS de Barbato's", () => {
   it("registra los elementos del v6 en orden", () => {
     expect(ELEMENTS.map((e) => e.id)).toEqual([
       "ground", "patio", "forecourt", "front-wall", "back-wall", "gables", "plinth", "floor", "chimney", "ac-units", "trusses",
-      "roof", "annex", "annex-roof", "pergola", "gallery", "gallery-roof", "gallery-curtains", "park", "fire-pit", "vegetation", "garland", "tables",
+      "roof", "annex", "annex-roof", "pergola", "gallery", "gallery-roof", "gallery-curtains", "park", "fire-pit", "vegetation", "garland", "tables", "mannequin",
     ]);
   });
 
@@ -45,6 +45,24 @@ describe("ELEMENTS de Barbato's", () => {
     });
     expect(instanced.filter((m) => m.material === ctx.materials("chair")).map((m) => m.count)).toEqual([60, 60]);
     expect(plain).toBe(0);
+  });
+
+  it("el maniquí mide 1.75, es de un solo material y se puede mergear", () => {
+    const obj = ELEMENTS.find((e) => e.id === "mannequin")!.build(ctx);
+    const box = new THREE.Box3().setFromObject(obj);
+    expect(box.min.y).toBeCloseTo(0, 6);
+    expect(box.max.y).toBeCloseTo(1.75, 6);
+    expect(box.max.x - box.min.x).toBeLessThanOrEqual(2 * ctx.layout.mannequin.radius);
+    expect(box.max.z - box.min.z).toBeLessThanOrEqual(2 * ctx.layout.mannequin.radius);
+    let meshes = 0;
+    obj.traverse((o) => {
+      expect(o.userData.noMerge).toBeFalsy();
+      if ((o as THREE.Mesh).isMesh) {
+        meshes++;
+        expect((o as THREE.Mesh).material).toBe(ctx.materials("mannequin"));
+      }
+    });
+    expect(meshes).toBeGreaterThan(0);
   });
 
   it("patio: pedregullo plano con el contorno curvo, acostado a 5 cm y con UV en metros / 2.5", () => {

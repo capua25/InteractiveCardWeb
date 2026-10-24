@@ -28,6 +28,11 @@ describe("materials", () => {
     });
   });
 
+  it("mannequin es opaco y mate", () => {
+    expect(M("mannequin")).toMatchObject({ transparent: false, opacity: 1 });
+    expect(M("mannequin").color.getHexString()).toBe("d9d4cc");
+  });
+
   it("los apliques emiten luz cálida", () => {
     expect(M("sconce").emissiveIntensity).toBe(3);
     expect(M("bulb").emissiveIntensity).toBe(4);

@@ -123,6 +123,8 @@ export type BarbatosDimensions = {
   };
   // Filas desde el muro izquierdo exterior; mesas a `fromLongWall` de cada muro largo.
   tables: { rowsFromLeftWall: number[]; fromLongWall: number };
+  // Maniquí de escala: `fromDoorAxis` desde el eje de la puerta en x, `z` desde el centro del salón.
+  mannequin: { height: number; radius: number; fromDoorAxis: number; z: number };
   pointLights: {
     frontAhead: number; // delante del frente
     side: { x: number; y: number }[]; // x desde el centro, z = 0
@@ -230,6 +232,7 @@ export const BARBATOS_DIMENSIONS: BarbatosDimensions = {
     lavenderOffset: 0.9,
   },
   tables: { rowsFromLeftWall: [2.5, 5.5, 8.5, 11.5, 14.5], fromLongWall: 2.6 },
+  mannequin: { height: 1.75, radius: 0.25, fromDoorAxis: 0, z: 0.7 },
   pointLights: {
     frontAhead: 0.8,
     side: [

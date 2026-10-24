@@ -57,6 +57,7 @@ export type BarbatosLayout = {
   };
   pergola: { z: number; height: number; columnsX: number[] };
   gallery: { zInner: number; zPosts: number; zRoofOuter: number; depth: number; postHeight: number; fasciaHeight: number; postsX: number[]; curtains: { bays: Segment[]; end: { x: number; bays: { z0: number; z1: number }[] }; z: number; topY: number; skirtHeight: number; rollRadius: number } };
+  mannequin: { x: number; z: number; height: number; radius: number };
   lot: {
     zBack: number;
     zFront: number;
@@ -507,6 +508,7 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
     vegetation,
     forecourt,
     tables,
+    mannequin: { x: frontDoor.x + d.mannequin.fromDoorAxis, z: d.mannequin.z, height: d.mannequin.height, radius: d.mannequin.radius },
     pointLights,
     targetBounds,
   };
