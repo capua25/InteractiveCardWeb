@@ -11,7 +11,8 @@ import { computeWalk } from "./walk";
 const W = computeWalk(L);
 const world: WalkWorld = { colliders: W.colliders, walkable: W.walkable, radius: W.radius };
 const free = (x: number, z: number, w: WalkWorld = world) => isFree({ x, z }, w);
-const { hz, wallThickness: T } = L.hall;
+const { hx, hz, wallThickness: T } = L.hall;
+const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 const { zBack, zFront, halfWidth, wallThickness: t } = L.lot;
 
 /**
@@ -80,6 +81,22 @@ describe("caminar en Barbato's", () => {
     for (const x of pillars) expect(free(x, -5), `pilar en x = ${x}`).toBe(false);
   });
 
+  it("el hastial −x frena en su cara interior", () => {
+    let p: P2 = { x: -7, z: 0 };
+    for (let i = 0; i < 60; i++) p = stepWalk(p, { x: -0.05, z: 0 }, world);
+    expect(p.x).toBeGreaterThanOrEqual(-(hx - T) + W.radius - 1e-6);
+  });
+
+  it("no hay rendija entre los hastiales, el anexo y los muros largos", () => {
+    // ninguna celda alcanzable dentro del espesor de los hastiales (todo su largo) ni de los muros largos en el último
+    // metro antes de cada esquina (ahí no hay puerta ni ventanal)
+    const inWalls = fromSpawn.cells.filter((c) => {
+      const ax = Math.abs(c.x), az = Math.abs(c.z);
+      return ax < hx && az < hz && (ax > hx - T || (az > hz - T && ax > hx - 1));
+    });
+    expect(inWalls).toEqual([]);
+  });
+
   it("el anexo no es transitable", () => {
     expect(fromSpawn.has({ x: -12, z: -2 })).toBe(false);
     expect(fromSpawn.has({ x: -12, z: 4 })).toBe(false);
@@ -133,8 +150,8 @@ describe("caminar en Barbato's", () => {
     const tableColliders = W.colliders.filter((c) =>
       L.tables.some((s) =>
         c.kind === "circle"
-          ? s.kind === "round" && c.x === s.x && c.z === s.z
-          : s.kind === "rect" && (c.x0 + c.x1) / 2 === s.x && (c.z0 + c.z1) / 2 === s.z,
+          ? s.kind === "round" && near(c.x, s.x) && near(c.z, s.z)
+          : s.kind === "rect" && near((c.x0 + c.x1) / 2, s.x) && near((c.z0 + c.z1) / 2, s.z),
       ),
     );
     expect(tableColliders).toHaveLength(L.tables.length);

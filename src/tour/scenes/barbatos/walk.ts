@@ -30,7 +30,9 @@ export function computeWalk(l: BarbatosLayout): WalkConfig {
   const hallWalls = [
     ...runs(l.plinth.front, frontZ0, frontZ1),
     ...runs(l.plinth.back, -frontZ1, -frontZ0),
-    box(hx - T, hx - T + pt, -frontZ1, frontZ1), // hastial +x entero; el −x lo cubre el anexo
+    // hastiales enteros; el anexo termina en la cara exterior del −x (x = −hx), no cubre su espesor
+    box(hx - T, hx - T + pt, -frontZ1, frontZ1),
+    box(-(hx - T + pt), -(hx - T), -frontZ1, frontZ1),
   ];
 
   const a = l.annex;
