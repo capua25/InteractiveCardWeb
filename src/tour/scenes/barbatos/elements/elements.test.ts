@@ -779,4 +779,39 @@ describe("ELEMENTS de Barbato's", () => {
       expect(meshes("annex-roof").filter((m) => m.material === ctx.materials("metal"))).toHaveLength(4);
     });
   });
+
+  it("los ventanales del fondo están abiertos: sin vidrio, parantes ni antepecho en el vano", () => {
+    const { hz } = BARBATOS_LAYOUT.hall;
+    const build = (id: string) => ELEMENTS.find((e) => e.id === id)!.build(ctx);
+    const wall = build("back-wall");
+    const plinth = build("plinth");
+    wall.updateMatrixWorld(true);
+    plinth.updateMatrixWorld(true);
+    const hits = (x: number, y: number) =>
+      new THREE.Raycaster(new THREE.Vector3(x, y, -hz + 1), new THREE.Vector3(0, 0, -1), 0, 3).intersectObjects([wall, plinth], true).length;
+    for (const w of BARBATOS_LAYOUT.backWindows) {
+      for (let i = 0; i < 9; i++) {
+        const x = w.x - w.width / 2 + 0.01 + (i / 8) * (w.width - 0.02);
+        for (const y of [0.05, 0.5, 1.5, 2.5, 2.85]) expect(hits(x, y), `x = ${x}, y = ${y}`).toBe(0);
+      }
+      expect(hits(w.x, 3.0), `dintel en x = ${w.x}`).toBeGreaterThanOrEqual(1);
+    }
+    for (const x of BARBATOS_LAYOUT.backSconcesX.slice(1, -1)) expect(hits(x, 0.05), `pilar en x = ${x}`).toBeGreaterThanOrEqual(1);
+
+    const glass = ctx.materials("glass");
+    const v = new THREE.Vector3();
+    wall.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      expect(m.material).not.toBe(glass);
+      const pos = m.geometry.attributes.position;
+      for (let k = 0; k < pos.count; k++) {
+        v.fromBufferAttribute(pos, k).applyMatrix4(m.matrixWorld);
+        for (const w of BARBATOS_LAYOUT.backWindows) {
+          const inVano = v.x > w.x - w.width / 2 + 1e-6 && v.x < w.x + w.width / 2 - 1e-6;
+          expect(inVano && v.y < w.sill + w.height - 1e-6, `vértice (${v.x}, ${v.y})`).toBe(false);
+        }
+      }
+    });
+  });
 });

@@ -23,7 +23,6 @@ export type BarbatosLayout = {
   frontWindows: Opening[];
   frontSconces: { x: number; y: number }[];
   backWindows: Opening[];
-  backWindowGrid: { cols: number; rows: number };
   backSconcesX: number[];
   backSconceY: number;
   gableWindows: { z: number; width: number; height: number; sill: number }[];
@@ -489,7 +488,6 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
     frontWindows,
     frontSconces,
     backWindows,
-    backWindowGrid: { ...bw.grid },
     backSconcesX,
     backSconceY: bw.sconceHeight,
     gableWindows,

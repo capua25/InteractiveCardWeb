@@ -31,7 +31,6 @@ export type BarbatosDimensions = {
     pillar: number;
     height: number;
     sill: number;
-    grid: { cols: number; rows: number };
     sconceOutside: number; // por fuera de cada extremo del tramo
     sconceHeight: number;
   };
@@ -170,9 +169,8 @@ export const BARBATOS_DIMENSIONS: BarbatosDimensions = {
     cornerInset: 1.95,
     count: 3,
     pillar: 0.5,
-    height: 2.8,
-    sill: 0.1,
-    grid: { cols: 6, rows: 3 },
+    height: 2.9, // vano abierto hasta el piso: el dintel queda donde estaba (0,1 + 2,8)
+    sill: 0,
     sconceOutside: 0.5,
     sconceHeight: 2.6,
   },

@@ -161,7 +161,7 @@ describe("layout de Barbato's con medidas reales", () => {
   it("los 3 ventanales del fondo con 2 pilares de 0,5 m", () => {
     close(L0.backWindows[0].width, 4.3667);
     expect(L0.backWindows.map((w) => w.x)).toEqual([expect.closeTo(-4.8667, 3), 0, expect.closeTo(4.8667, 3)]);
-    expect(L0.backWindowGrid).toEqual({ cols: 6, rows: 3 });
+    expect(L0.backWindows.every((w) => w.sill === 0 && w.height === 2.9)).toBe(true);
     expect(L0.backSconcesX).toEqual([expect.closeTo(-7.55, 3), expect.closeTo(-2.4333, 3), expect.closeTo(2.4333, 3), expect.closeTo(7.55, 3)]);
     expect(L0.backSconceY).toBe(2.6);
   });

@@ -191,4 +191,32 @@ describe("caminar en Barbato's", () => {
     expect(W.walkable.z0).toBeCloseTo(zBack + t / 2 + r, 9);
     expect(W.walkable.z1).toBeCloseTo(zFront - t / 2 - r, 9);
   });
+
+  it("los huecos de los colliders del fondo son exactamente los vanos dibujados", () => {
+    const gaps = (layout: typeof L) => {
+      const w = computeWalk(layout);
+      const thin: WalkWorld = { colliders: w.colliders, walkable: w.walkable, radius: 1e-4 };
+      const { hx: x, hz: z, wallThickness: t } = layout.hall;
+      const out: { from: number; to: number }[] = [];
+      let open: number | null = null;
+      for (let px = -x; px <= x + 1e-9; px += 0.005) {
+        const f = isFree({ x: px, z: -z + t / 2 }, thin);
+        if (f && open === null) open = px;
+        if (!f && open !== null) {
+          out.push({ from: open, to: px });
+          open = null;
+        }
+      }
+      if (open !== null) out.push({ from: open, to: x });
+      return out;
+    };
+    for (const layout of [L, computeLayout({ ...D, backWindows: { ...D.backWindows, cornerInset: 2.5 } })]) {
+      const found = gaps(layout);
+      expect(found).toHaveLength(3);
+      layout.backWindows.forEach((w, i) => {
+        expect(Math.abs(found[i].from - (w.x - w.width / 2))).toBeLessThanOrEqual(0.005 + 1e-9);
+        expect(Math.abs(found[i].to - (w.x + w.width / 2))).toBeLessThanOrEqual(0.005 + 1e-9);
+      });
+    }
+  });
 });
