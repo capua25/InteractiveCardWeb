@@ -8,7 +8,11 @@ export default defineConfig({
   // Con el expect de 30 s, un test con varios taps sobre el canvas lento supera el default de 30 s por test.
   timeout: 60_000,
   // El headless de Chromium trae WebGL por SwiftShader (ANGLE/Vulkan): tour.spec no necesita flags de GPU.
-  projects: [{ name: "mobile-chrome", use: { ...devices["Pixel 7"] } }],
+  // Escritorio (mouse y teclado) solo para la caminata con WASD; el resto corre en el teléfono.
+  projects: [
+    { name: "mobile-chrome", use: { ...devices["Pixel 7"] }, testIgnore: /walk-desktop\.spec\.ts/ },
+    { name: "desktop-chrome", use: { ...devices["Desktop Chrome"] }, testMatch: /walk-desktop\.spec\.ts/ },
+  ],
   webServer: {
     command: "npm run build && npm run start -- -p 3100",
     url: "http://localhost:3100",

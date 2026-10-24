@@ -1,39 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-
-// El chunk de three se reconoce por literales que sobreviven a la minificación.
-function isThreeChunk(body: string): boolean {
-  return body.includes("MeshStandardMaterial") && body.includes("#include <");
-}
-
-function trackThreeChunks(page: Page): () => string[] {
-  const urls: string[] = [];
-  page.on("response", async (response) => {
-    const url = response.url();
-    if (!/\/_next\/static\/chunks\/.+\.js(\?|$)/.test(url)) return;
-    try {
-      const body = await response.text();
-      if (isThreeChunk(body)) urls.push(url);
-    } catch {
-      // Respuesta descartada (navegación): no aporta.
-    }
-  });
-  return () => [...urls];
-}
-
-async function openCard(page: Page) {
-  await page.goto("/barbatos");
-  await page.getByRole("button", { name: /Abrir la invitación/ }).tap();
-  await expect(page.getByRole("heading", { level: 1, name: "Barbato's" })).toBeVisible();
-}
-
-async function openTour(page: Page) {
-  await openCard(page);
-  await page.getByRole("button", { name: "Recorrer el salón" }).tap();
-  const dialog = page.getByRole("dialog", { name: "Recorrido 3D de Barbato's" });
-  await expect(dialog.locator("canvas")).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Afuera" })).toBeVisible();
-  return dialog;
-}
+import { expect, test } from "@playwright/test";
+import { isThreeChunk, openCard, openTour, trackThreeChunks } from "./helpers";
 
 test("/barbatos responde 200 con el h1 Barbato's", async ({ page }) => {
   const res = await page.goto("/barbatos");
