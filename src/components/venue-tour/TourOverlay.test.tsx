@@ -508,5 +508,159 @@ describe("TourOverlay", () => {
       expect(controller.setWalking).not.toHaveBeenCalled();
       expect(veil()).toHaveAttribute("data-state", "clear");
     });
+
+    it("Afuera durante el fundido de entrada se ignora y la entrada termina", async () => {
+      await renderReady();
+      click("Caminar");
+      click("Afuera");
+      advance(FADE_MS);
+      expect(controller.setView).not.toHaveBeenCalled();
+      expect(controller.setWalking).toHaveBeenCalledTimes(1);
+      expect(controller.setWalking).toHaveBeenCalledWith(true);
+      expect(screen.getByRole("button", { name: "Vista aérea" })).toHaveAttribute("aria-pressed", "true");
+      expect(veil()).toHaveAttribute("data-state", "clear");
+    });
+
+    it("contexto perdido durante el fundido cancela la transición", async () => {
+      await renderReady();
+      click("Caminar");
+      act(() => mount.mock.calls[0][1].onContextLost());
+      expect(vi.getTimerCount()).toBe(0);
+      expect(veil()).toHaveAttribute("data-state", "clear");
+      advance(FADE_MS);
+      expect(controller.setWalking).not.toHaveBeenCalled();
+    });
+
+    it("contexto perdido caminando vuelve a vista aérea (Escape cierra aunque recién se soltó el lock)", async () => {
+      const onClose = vi.fn();
+      renderOverlay(onClose);
+      await screen.findByRole("button", { name: "Afuera" });
+      vi.useFakeTimers();
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      click("Caminar");
+      advance(FADE_MS);
+      click("Vista aérea");
+      act(() => mount.mock.calls[0][1].onContextLost());
+      expect(vi.getTimerCount()).toBe(0);
+      expect(veil()).toHaveAttribute("data-state", "clear");
+      expect(controller.setWalking).toHaveBeenCalledTimes(1);
+      expect(screen.getByText("Girar: arrastrá · Zoom: pellizcá · Mover: dos dedos")).toBeInTheDocument();
+      // Sin `walking` el filtro de Escape no corre: el listener de pointerlockchange ya no está.
+      dispatchAt(new Event("pointerlockchange"), 1000);
+      dispatchAt(escape(), 1100);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    const escape = () => new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true });
+    const dispatchAt = (event: Event, timeStamp: number) => {
+      Object.defineProperty(event, "timeStamp", { value: timeStamp });
+      act(() => {
+        document.dispatchEvent(event);
+      });
+    };
+    const startWalking = async (onClose = vi.fn()) => {
+      renderOverlay(onClose);
+      await screen.findByRole("button", { name: "Afuera" });
+      vi.useFakeTimers();
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      click("Caminar");
+      advance(FADE_MS);
+      return onClose;
+    };
+
+    it("con teléfono vertical el aviso aparece y Vista aérea y Cerrar siguen respondiendo", async () => {
+      mockPhonePortrait();
+      const onClose = await startWalking();
+      expect(screen.getByRole("alert")).toHaveTextContent("Girá el teléfono para caminar");
+      // La barra no queda debajo del aviso.
+      expect(screen.getByRole("alert").contains(screen.getByRole("button", { name: "Vista aérea" }))).toBe(false);
+      click("Vista aérea");
+      advance(FADE_MS);
+      expect(controller.setWalking).toHaveBeenLastCalledWith(false);
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      click("Cerrar");
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("el texto de abajo cambia caminando", async () => {
+      await startWalking();
+      expect(screen.queryByText("Girar: arrastrá · Zoom: pellizcá · Mover: dos dedos")).not.toBeInTheDocument();
+      expect(screen.getByText("Mover: WASD · Mirar: clic y mouse")).toBeInTheDocument();
+      click("Vista aérea");
+      advance(FADE_MS);
+      expect(screen.getByText("Girar: arrastrá · Zoom: pellizcá · Mover: dos dedos")).toBeInTheDocument();
+    });
+
+    it("caminando, W llama a setWalkInput y tocar el canvas cierra la ayuda", async () => {
+      localStorage.clear();
+      await startWalking();
+      expect(screen.getByRole("status")).toHaveTextContent("Caminá con W A S D");
+      act(() => fireEvent.pointerDown(screen.getByTestId("tour-canvas-host")));
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      act(() => fireEvent.keyDown(document, { code: "KeyW" }));
+      expect(controller.setWalkInput).toHaveBeenLastCalledWith(0, 1);
+    });
+
+    it("Escape que solo suelta el pointer lock no cierra", async () => {
+      const onClose = await startWalking();
+      dispatchAt(new Event("pointerlockchange"), 1000);
+      dispatchAt(escape(), 1100);
+      expect(onClose).not.toHaveBeenCalled();
+      dispatchAt(escape(), 1200);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("Escape más de 500 ms después de soltar el lock cierra", async () => {
+      const onClose = await startWalking();
+      dispatchAt(new Event("pointerlockchange"), 1000);
+      dispatchAt(escape(), 1501);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("Escape con pointer lock activo no cierra", async () => {
+      const onClose = await startWalking();
+      Object.defineProperty(document, "pointerLockElement", { value: screen.getByTestId("tour-canvas-host"), configurable: true });
+      onTestFinished(() => {
+        // @ts-expect-error volver al estado de jsdom
+        delete document.pointerLockElement;
+      });
+      dispatchAt(escape(), 5000);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("en vista aérea W no llama a setWalkInput", async () => {
+      const added: string[] = [];
+      const original = document.addEventListener.bind(document);
+      vi.spyOn(document, "addEventListener").mockImplementation((type: string, ...rest: unknown[]) => {
+        added.push(type);
+        return (original as (...args: unknown[]) => void)(type, ...rest);
+      });
+      renderOverlay();
+      await screen.findByRole("button", { name: "Afuera" });
+      const afterMount = added.length;
+      act(() => fireEvent.keyDown(document, { code: "KeyW" }));
+      act(() => fireEvent.keyUp(document, { code: "KeyW" }));
+      expect(controller.setWalkInput).not.toHaveBeenCalled();
+      expect(added).not.toContain("keyup");
+      expect(added).not.toContain("pointerlockchange");
+      expect(added.length).toBe(afterMount);
+    });
   });
 });
+
+// Teléfono en vertical para useWalkEnvironment; se borra al terminar el test.
+function mockPhonePortrait() {
+  const on = new Set(["(pointer: coarse)", "(orientation: portrait)"]);
+  window.matchMedia = ((query: string) =>
+    ({ matches: on.has(query), media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList) as typeof window.matchMedia;
+  Object.defineProperty(window.screen, "width", { value: 412, configurable: true });
+  Object.defineProperty(window.screen, "height", { value: 915, configurable: true });
+  onTestFinished(() => {
+    // @ts-expect-error restaurar el estado de jsdom (sin matchMedia)
+    delete window.matchMedia;
+  });
+}

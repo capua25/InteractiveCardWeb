@@ -10,6 +10,7 @@ import { loadTourScene } from "@/tour/registry";
 import type { TourController, TourView } from "@/tour/types";
 import { hasWebGL } from "@/tour/webgl";
 import { TourLoader } from "./TourLoader";
+import { WalkControls, WalkHint, type WalkControlsHandle } from "./WalkControls";
 
 // Un back() pedido por un desmontaje que todavía no corrió (ver efecto de historial).
 let backPending = false;
@@ -18,6 +19,9 @@ type Status = "unsupported" | "loading" | "ready" | "error";
 
 // Cada tramo del fundido al entrar o salir de caminar: a negro, corte, y de vuelta.
 export const FADE_MS = 200;
+
+// Un Escape que llega hasta 500 ms después de soltar el pointer lock es el mismo que lo soltó.
+const LOCK_ESCAPE_MS = 500;
 
 type TourOverlayProps = { scene: TourSceneId; venueName: string; theme: VenueTheme; onClose: () => void };
 
@@ -44,7 +48,19 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
   const closeRef = useRef<HTMLButtonElement>(null);
   const controllerRef = useRef<TourController | null>(null);
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const walkControlsRef = useRef<WalkControlsHandle>(null);
+  const lockReleasedAtRef = useRef<number | null>(null);
   const requestClose = useEffectEvent(onClose);
+
+  // Caminando, el Escape que suelta el pointer lock no cierra el visor (se consume una vez).
+  const escapeReleasesLock = useEffectEvent((event: KeyboardEvent) => {
+    if (!walking) return false;
+    if (document.pointerLockElement) return true;
+    const releasedAt = lockReleasedAtRef.current;
+    if (releasedAt === null || event.timeStamp - releasedAt > LOCK_ESCAPE_MS) return false;
+    lockReleasedAtRef.current = null;
+    return true;
+  });
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -54,8 +70,9 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
   // body, y desde ahí Tab tiene que volver al diálogo y no a la página de atrás.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") requestClose();
-      else if (event.key === "Tab" && dialogRef.current) trapFocus(dialogRef.current, event);
+      if (event.key === "Escape") {
+        if (!escapeReleasesLock(event)) requestClose();
+      } else if (event.key === "Tab" && dialogRef.current) trapFocus(dialogRef.current, event);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -95,6 +112,19 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
     };
   }, []);
 
+  // El listener de pointerlockchange vive solo mientras se camina.
+  useEffect(() => {
+    if (!walking) return;
+    const onLockChange = (event: Event) => {
+      lockReleasedAtRef.current = document.pointerLockElement ? null : event.timeStamp;
+    };
+    document.addEventListener("pointerlockchange", onLockChange);
+    return () => {
+      document.removeEventListener("pointerlockchange", onLockChange);
+      lockReleasedAtRef.current = null;
+    };
+  }, [walking]);
+
   // Cerrar a mitad del fundido: el corte no llega a un controlador ya liberado.
   useEffect(() => () => cancelFade(fadeTimerRef), []);
 
@@ -112,6 +142,10 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
     let cancelled = false;
     let controller: TourController | null = null;
     const fail = () => {
+      // Un fundido pendiente no llega a un controlador liberado: vuelve a vista aérea.
+      cancelFade(fadeTimerRef);
+      setVeil("clear");
+      setWalking(false);
       controller?.dispose();
       controller = null;
       controllerRef.current = null;
@@ -184,7 +218,9 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
     });
   };
 
+  // Durante el fundido de Caminar/Vista aérea, Afuera y Adentro no hacen nada.
   const selectView = (next: TourView) => {
+    if (fadeTimerRef.current !== null) return;
     const apply = () => {
       // Caminando, setView ya saca al motor del modo.
       controllerRef.current?.setView(next);
@@ -248,7 +284,15 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
 
       <div className="relative flex-1">
         {supported ? (
-          <div data-testid="tour-canvas-host" aria-hidden="true" className="absolute inset-0" style={{ touchAction: "none" }} ref={hostRef} />
+          <div
+            data-testid="tour-canvas-host"
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{ touchAction: "none" }}
+            ref={hostRef}
+            // Mirar alrededor también cierra la ayuda de primera vez.
+            onPointerDown={walking ? () => walkControlsRef.current?.dismissHelp() : undefined}
+          />
         ) : null}
         {supported ? (
           <div
@@ -258,6 +302,9 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
             className={`pointer-events-none absolute inset-0 bg-black transition-opacity ${veil === "opaque" ? "opacity-100" : "opacity-0"}`}
             style={{ transitionDuration: `${FADE_MS}ms` }}
           />
+        ) : null}
+        {status === "ready" && walking ? (
+          <WalkControls ref={walkControlsRef} onInput={(x, y) => controllerRef.current?.setWalkInput(x, y)} />
         ) : null}
         {status === "loading" ? (
           <TourLoader />
@@ -277,7 +324,11 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
         ) : null}
       </div>
 
-      {supported ? <p className="relative z-10 p-3 text-center text-sm text-white/70">Girar: arrastrá · Zoom: pellizcá · Mover: dos dedos</p> : null}
+      {supported ? (
+        <p className="relative z-10 p-3 text-center text-sm text-white/70">
+          {status === "ready" && walking ? <WalkHint /> : "Girar: arrastrá · Zoom: pellizcá · Mover: dos dedos"}
+        </p>
+      ) : null}
     </div>,
     document.body,
   );
