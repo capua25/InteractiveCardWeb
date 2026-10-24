@@ -15,6 +15,10 @@ export type TourController = {
   // Cortinas de la galería: `open` = enrolladas. Sin cortinas en la escena, no hace nada.
   readonly hasCurtains: boolean;
   setCurtainsOpen(open: boolean, animate: boolean): void;
+  // Primera persona: `canWalk` = la escena trae `walk`. Corte directo (el fundido es de React).
+  readonly canWalk: boolean;
+  setWalking(on: boolean): void;
+  setWalkInput(x: number, y: number): void; // x = derecha, y = adelante; sin efecto si no se camina
   dispose(): void;
 };
 

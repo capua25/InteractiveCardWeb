@@ -331,6 +331,18 @@ describe("createWalker", () => {
     expect(camera.position.z).toBeLessThan(-0.5);
   });
 
+  it("enter con las cortinas ya bajas no deja a la persona dentro de su collider", () => {
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    const canvas = document.createElement("canvas");
+    const f = fakeFrames();
+    const cfg = { ...config(), curtainColliders: [{ kind: "box" as const, x0: -5, z0: -0.1, x1: 5, z1: 0.05 }] };
+    const walker = createWalker({ camera, canvas, config: cfg, render: vi.fn(), frames: f.frames });
+    walker.setCurtainsBlocking(true);
+    walker.enter();
+    expect(camera.position.z).toBeCloseTo(0.3, 9);
+    expect(canvas.dataset.walkPose).toBe("0.00,0.30,0.00");
+  });
+
   it("dispose sale y deja inerte al walker", () => {
     const { walker, frames, render } = setup();
     walker.enter();

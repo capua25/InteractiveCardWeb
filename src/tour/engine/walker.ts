@@ -178,7 +178,8 @@ export function createWalker(o: {
     enter() {
       if (disposed || active) return;
       active = true;
-      pos = { x: config.spawn.x, z: config.spawn.z };
+      // Con las cortinas ya bajas el spawn puede caer dentro de su caja: se lo empuja afuera.
+      pos = resolve({ x: config.spawn.x, z: config.spawn.z }, world);
       yaw = config.spawn.yaw;
       pitch = 0;
       inX = 0;

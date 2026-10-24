@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { Quality, TourScene } from "../types";
 import { TEXTURE_KEYS as KEYS, type Textures } from "./textures";
 import { clampPan, createViewer, type ViewerDeps } from "./viewer";
@@ -35,6 +35,17 @@ let scene: TourScene & { lights: ReturnType<typeof vi.fn<TourScene["lights"]>> }
 let onContextLost: ReturnType<typeof vi.fn<() => void>>;
 let observer: { observe: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> };
 let resizeCallback: ResizeObserverCallback;
+// Callbacks de `frames.request` pendientes y reloj falso del motor: los frames se corren a mano.
+let pendingFrames: Map<number, () => void>;
+let time: number;
+
+function runFrame(dtMs = 16) {
+  time += dtMs;
+  for (const [id, cb] of [...pendingFrames]) {
+    pendingFrames.delete(id);
+    cb();
+  }
+}
 
 function setSize(el: HTMLElement, w: number, h: number) {
   Object.defineProperty(el, "clientWidth", { configurable: true, value: w });
@@ -49,7 +60,18 @@ beforeEach(() => {
   renderer = fakeRenderer();
   env = { texture: new THREE.Texture(), dispose: vi.fn<() => void>() };
   createTextures = vi.fn<ViewerDeps["createTextures"]>(() => Object.fromEntries(KEYS.map((k) => [k, new THREE.Texture()])) as Textures);
-  frames = { request: vi.fn(() => 1), cancel: vi.fn(), now: () => 0 };
+  pendingFrames = new Map();
+  time = 0;
+  let nextFrame = 1;
+  frames = {
+    request: vi.fn((cb: () => void) => {
+      const id = nextFrame++;
+      pendingFrames.set(id, cb);
+      return id;
+    }),
+    cancel: vi.fn((id: number) => void pendingFrames.delete(id)),
+    now: () => time,
+  };
   curtainGeos = [new THREE.BoxGeometry(), new THREE.BoxGeometry()];
   curtainMats = [new THREE.MeshStandardMaterial(), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.5 })];
   curtainGroup = new THREE.Group();
@@ -82,6 +104,15 @@ beforeEach(() => {
     background: "#e7a77a",
     fog: { near: 60, far: 170 },
     targetBounds: { min: [-30, 0, -30], max: [30, 6, 30] },
+    walk: {
+      spawn: { x: 0, z: 4, yaw: 0 },
+      eyeHeight: 1.65,
+      radius: 0.25,
+      speed: 1.4,
+      colliders: [],
+      curtainColliders: [{ kind: "box", x0: -5, x1: 5, z0: 3.9, z1: 4.1 }],
+      walkable: { x0: -30, z0: -30, x1: 30, z1: 30 },
+    },
   };
   onContextLost = vi.fn<() => void>();
   observer = { observe: vi.fn(), disconnect: vi.fn() };
@@ -345,6 +376,183 @@ describe("createViewer al cambiar el aspecto", () => {
     resizeTo(400, 800);
     expect(renderer.render).toHaveBeenCalledTimes(1);
     expectPos(OUT_NARROW);
+  });
+});
+
+describe("createViewer caminando", () => {
+  const OUT_WIDE = [19, 10, 23];
+  const canvasOf = () => container.querySelector("canvas")!;
+  const resizeTo = (w: number, h: number) => {
+    setSize(container, w, h);
+    resizeCallback([], observer as unknown as ResizeObserver);
+  };
+  // Igual que en `si el usuario movió la cámara…`: jsdom no tiene layout y el zoom al cursor necesita el rect.
+  const wheel = () => {
+    const canvas = canvasOf();
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, container.clientWidth, container.clientHeight));
+    canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: 100, clientX: 200, clientY: 200, cancelable: true }));
+  };
+  const pose = () => {
+    const cam = lastRenderedCamera();
+    return { pos: cam.position.clone(), dir: cam.getWorldDirection(new THREE.Vector3()) };
+  };
+  const expectSamePose = (a: ReturnType<typeof pose>, b: ReturnType<typeof pose>) => {
+    for (const k of ["x", "y", "z"] as const) {
+      expect(Math.abs(a.pos[k] - b.pos[k])).toBeLessThanOrEqual(1e-6);
+      expect(Math.abs(a.dir[k] - b.dir[k])).toBeLessThanOrEqual(1e-6);
+    }
+  };
+  const expectPos = (pos: number[]) => {
+    const cam = lastRenderedCamera();
+    expect(cam.position.x).toBeCloseTo(pos[0], 4);
+    expect(cam.position.y).toBeCloseTo(pos[1], 4);
+    expect(cam.position.z).toBeCloseTo(pos[2], 4);
+  };
+
+  it("canWalk refleja tourScene.walk", () => {
+    expect(createViewer(container, scene, quality, { onContextLost, deps }).canWalk).toBe(true);
+    const c = createViewer(container, { ...scene, walk: undefined }, quality, { onContextLost, deps });
+    expect(c.canWalk).toBe(false);
+    renderer.render.mockClear();
+    c.setWalking(true);
+    c.setWalkInput(0, 1);
+    expect(renderer.render).not.toHaveBeenCalled();
+    expect(frames.request).not.toHaveBeenCalled();
+  });
+
+  it("entrar lleva la cámara al spawn y la rueda ya no mueve la cámara", () => {
+    setSize(container, 400, 400);
+    const c = createViewer(container, scene, quality, { onContextLost, deps });
+    c.setWalking(true);
+    expectPos([0, 1.65, 4]);
+    expect(canvasOf().dataset.walkPose).toBe("0.00,4.00,0.00");
+    const cam = lastRenderedCamera();
+    renderer.render.mockClear();
+    wheel();
+    expect(renderer.render).not.toHaveBeenCalled();
+    expect(cam.position.toArray()).toEqual([0, 1.65, 4]);
+  });
+
+  it("salir restaura la pose exacta y la rueda vuelve a andar", () => {
+    setSize(container, 400, 400);
+    const c = createViewer(container, scene, quality, { onContextLost, deps });
+    wheel();
+    const before = pose();
+    expect(before.pos.distanceTo(new THREE.Vector3(...OUT_WIDE))).toBeGreaterThan(0.01);
+    c.setWalking(true);
+    c.setWalking(false);
+    expectSamePose(pose(), before);
+    expect(canvasOf().dataset.walkPose).toBeUndefined();
+    renderer.render.mockClear();
+    wheel();
+    expect(renderer.render).toHaveBeenCalled();
+    expect(pose().pos.distanceTo(before.pos)).toBeGreaterThan(0.01);
+  });
+
+  it("caminando, un resize con cambio de aspecto no aplica Afuera", () => {
+    setSize(container, 400, 800);
+    const c = createViewer(container, scene, quality, { onContextLost, deps });
+    c.setWalking(true);
+    renderer.render.mockClear();
+    resizeTo(800, 400);
+    expect(renderer.setSize).toHaveBeenLastCalledWith(800, 400, false);
+    expect(lastRenderedCamera().aspect).toBe(2);
+    expect(renderer.render).toHaveBeenCalledTimes(1);
+    expectPos([0, 1.65, 4]);
+  });
+
+  it("salir tras rotar en Afuera sin tocar recalcula Afuera para el aspecto nuevo", () => {
+    setSize(container, 400, 800);
+    const c = createViewer(container, scene, quality, { onContextLost, deps });
+    c.setWalking(true);
+    resizeTo(800, 400);
+    c.setWalking(false);
+    expectPos(OUT_WIDE);
+  });
+
+  it("salir tras rotar con la cámara movida restaura la pose exacta", () => {
+    setSize(container, 400, 800);
+    const c = createViewer(container, scene, quality, { onContextLost, deps });
+    wheel();
+    const before = pose();
+    c.setWalking(true);
+    resizeTo(800, 400);
+    c.setWalking(false);
+    expectSamePose(pose(), before);
+  });
+
+  it("setView caminando sale del modo y va a esa vista", () => {
+    const c = createViewer(container, scene, quality, { onContextLost, deps });
+    c.setWalking(true);
+    c.setView("in");
+    expectPos([-11.2, 1.75, 0]);
+    expect(canvasOf().dataset.walkPose).toBeUndefined();
+    c.setWalkInput(0, 1);
+    expect(frames.request).not.toHaveBeenCalled();
+    // Los controles volvieron: la rueda mueve la cámara.
+    renderer.render.mockClear();
+    wheel();
+    expect(renderer.render).toHaveBeenCalled();
+  });
+
+  it("sin entrada no hay rAF; con entrada uno solo que se corta al soltar", () => {
+    const c = createViewer(container, scene, quality, { onContextLost, deps });
+    c.setWalking(true);
+    expect(frames.request).not.toHaveBeenCalled();
+    c.setWalkInput(0, 1);
+    c.setWalkInput(0.5, 1);
+    expect(frames.request).toHaveBeenCalledTimes(1);
+    runFrame();
+    expect(frames.request).toHaveBeenCalledTimes(2);
+    expect(pendingFrames.size).toBe(1);
+    c.setWalkInput(0, 0);
+    runFrame();
+    expect(frames.request).toHaveBeenCalledTimes(2);
+    expect(pendingFrames.size).toBe(0);
+  });
+
+  it("bajar cortinas con la persona sobre la línea la empuja afuera", () => {
+    const c = createViewer(container, scene, quality, { onContextLost, deps });
+    c.setWalking(true);
+    c.setCurtainsOpen(false, false);
+    c.setWalkInput(0, 0.01);
+    runFrame();
+    // Ruling F5: 0.35 exactos es un empate en punto flotante; lo que importa es salir de la caja.
+    expect(Math.abs(lastRenderedCamera().position.z - 4)).toBeGreaterThanOrEqual(0.34);
+  });
+
+  it("entrar con las cortinas ya bajas no deja a la persona dentro de la caja", () => {
+    const c = createViewer(container, scene, quality, { onContextLost, deps });
+    c.setCurtainsOpen(false, false);
+    c.setWalking(true);
+    expect(Math.abs(lastRenderedCamera().position.z - 4)).toBeGreaterThanOrEqual(0.34);
+  });
+
+  it("dispose caminando cancela el frame, suelta el lock y saca los listeners", () => {
+    const c = createViewer(container, scene, quality, { onContextLost, deps });
+    const canvas = canvasOf();
+    const exitPointerLock = vi.fn();
+    Object.defineProperty(document, "exitPointerLock", { configurable: true, value: exitPointerLock });
+    Object.defineProperty(document, "pointerLockElement", { configurable: true, get: () => canvas });
+    onTestFinished(() => {
+      delete (document as { exitPointerLock?: unknown }).exitPointerLock;
+      delete (document as { pointerLockElement?: unknown }).pointerLockElement;
+    });
+    c.setWalking(true);
+    c.setWalkInput(0, 1);
+    c.dispose();
+    expect(frames.cancel).toHaveBeenCalledWith(1);
+    expect(pendingFrames.size).toBe(0);
+    expect(exitPointerLock).toHaveBeenCalledTimes(1);
+    renderer.render.mockClear();
+    const down = new PointerEvent("pointerdown", { pointerId: 1, clientX: 0, clientY: 0, pointerType: "touch" });
+    const move = new PointerEvent("pointermove", { pointerId: 1, clientX: 50, clientY: 0, pointerType: "touch" });
+    for (const ev of [down, move]) {
+      Object.defineProperty(ev, "timeStamp", { value: 0 });
+      canvas.dispatchEvent(ev);
+    }
+    expect(renderer.render).not.toHaveBeenCalled();
+    expect(frames.request).toHaveBeenCalledTimes(1);
   });
 });
 

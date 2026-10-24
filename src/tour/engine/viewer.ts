@@ -8,6 +8,7 @@ import { createMaterials } from "./materials";
 import { mergeByMaterial } from "./merge";
 import { createPrimitives } from "./primitives";
 import { acquireTextures, releaseTextures, type Textures } from "./textures";
+import { createWalker } from "./walker";
 
 export type ViewerDeps = {
   createRenderer(quality: Quality): THREE.WebGLRenderer;
@@ -52,6 +53,7 @@ export function clampPan(target: THREE.Vector3, position: THREE.Vector3, bounds:
 
 // Visor con render on demand: solo se dibuja en `change` de los controles, resize, setView,
 // setRoofVisible y setCurtainsOpen (que corre un rAF solo durante la animación). Sin damping.
+// Caminando, el walker toma la cámara (OrbitControls deshabilitado) y su rAF vive solo con entrada.
 export function createViewer(
   container: HTMLElement,
   tourScene: TourScene,
@@ -164,18 +166,60 @@ export function createViewer(
     canvas.addEventListener("webglcontextlost", onContextLost);
     undo.push(() => canvas.removeEventListener("webglcontextlost", onContextLost));
 
-    // Salto instantáneo (también con reduced motion): sin transición de cámara.
-    const setView = (view: TourView) => {
-      const pose = resolveViewPose(tourScene.views, view, camera.aspect);
-      camera.position.set(...pose.pos);
-      controls.target.set(...pose.target);
-      // update() solo emite `change` si la cámara se movió: se lo silencia y se renderiza una sola vez.
+    // update() solo emite `change` si la cámara se movió: se lo silencia y se renderiza una sola vez.
+    const silentUpdate = () => {
       controls.removeEventListener("change", onChange);
       controls.update();
       controls.addEventListener("change", onChange);
+    };
+
+    // Solo con `walk` en la escena; no escucha nada hasta `enter()`.
+    const walker = tourScene.walk ? createWalker({ camera, canvas, config: tourScene.walk, render, frames: deps.frames }) : null;
+    if (walker) undo.push(() => walker.dispose());
+    // Pose aérea al entrar a caminar, para volver exactamente ahí.
+    let aerial: { position: THREE.Vector3; target: THREE.Vector3; view: TourView; userMoved: boolean; aspect: number } | null = null;
+
+    const leaveWalk = () => {
+      walker?.exit();
+      delete canvas.dataset.walkPose;
+      controls.enabled = true;
+      const saved = aerial;
+      aerial = null;
+      return saved;
+    };
+
+    // Salto instantáneo (también con reduced motion): sin transición de cámara.
+    const setView = (view: TourView) => {
+      if (aerial) leaveWalk(); // sale del modo sin restaurar la pose aérea
+      const pose = resolveViewPose(tourScene.views, view, camera.aspect);
+      camera.position.set(...pose.pos);
+      controls.target.set(...pose.target);
+      silentUpdate();
       currentView = view;
       userMoved = false;
       clampAndRender();
+    };
+
+    const setWalking = (on: boolean) => {
+      if (!walker || on === (aerial !== null)) return;
+      if (on) {
+        aerial = { position: camera.position.clone(), target: controls.target.clone(), view: currentView, userMoved, aspect: camera.aspect };
+        controls.enabled = false;
+        walker.enter();
+        return;
+      }
+      const saved = leaveWalk()!;
+      // Rotó el teléfono caminando con Afuera intacto: se recalcula Afuera para el aspecto nuevo.
+      if (saved.view === "out" && !saved.userMoved && saved.aspect !== camera.aspect) {
+        setView("out");
+        return;
+      }
+      camera.position.copy(saved.position);
+      controls.target.copy(saved.target);
+      silentUpdate();
+      currentView = saved.view;
+      userMoved = saved.userMoved;
+      render();
     };
 
     const resize = () => {
@@ -188,7 +232,8 @@ export function createViewer(
       camera.updateProjectionMatrix();
       // Rotar el celular (o el primer tamaño real si se montó en 0×0) cambia la distancia de
       // "out" en pantallas angostas: se reaplica mientras el usuario no haya movido la cámara.
-      if (ready && aspectChanged && currentView === "out" && !userMoved) setView("out");
+      // Caminando nunca se reencuadra: solo tamaño, aspecto y render.
+      if (ready && !aerial && aspectChanged && currentView === "out" && !userMoved) setView("out");
       else render();
     };
     const observer = new ResizeObserver(resize);
@@ -207,7 +252,16 @@ export function createViewer(
     return {
       setView,
       hasCurtains: rig.available,
-      setCurtainsOpen: (open, animate) => rig.set(open, animate),
+      setCurtainsOpen(open, animate) {
+        rig.set(open, animate);
+        // Bajas, las cortinas son pared también para quien camina.
+        if (rig.available) walker?.setCurtainsBlocking(!open);
+      },
+      canWalk: walker !== null,
+      setWalking,
+      setWalkInput(x, y) {
+        if (walker?.active) walker.setInput(x, y);
+      },
       setRoofVisible(visible) {
         roofGroup.visible = visible;
         render();
@@ -215,6 +269,7 @@ export function createViewer(
       dispose() {
         if (disposed) return;
         disposed = true;
+        walker?.dispose();
         rig.dispose();
         observer.disconnect();
         controls.removeEventListener("change", onChange);
