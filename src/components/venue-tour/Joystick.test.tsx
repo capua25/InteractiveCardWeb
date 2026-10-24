@@ -19,17 +19,29 @@ describe("Joystick", () => {
     const { onChange, base } = setup();
     fireEvent.pointerDown(base, ptr(1, 100, 500));
     fireEvent.pointerMove(base, ptr(1, 144, 500));
-    expect(onChange).toHaveBeenCalledTimes(1);
-    const [x, y] = onChange.mock.calls[0] as [number, number];
+    expect(onChange).toHaveBeenCalledTimes(2);
+    const [x, y] = onChange.mock.calls[1] as [number, number];
     expect(x).toBeCloseTo(1, 6);
     expect(y).toBeCloseTo(0, 6);
     fireEvent.pointerUp(base, ptr(1, 144, 500));
     expect(onChange).toHaveBeenLastCalledWith(0, 0);
   });
 
+  it("volver al centro apretado manda cero", () => {
+    const { onChange, base } = setup();
+    fireEvent.pointerDown(base, ptr(1, 100, 500));
+    fireEvent.pointerMove(base, ptr(1, 144, 500));
+    expect(onChange).toHaveBeenLastCalledWith(expect.closeTo(1, 6), expect.closeTo(0, 6));
+    fireEvent.pointerMove(base, ptr(1, 102, 499));
+    expect(onChange).toHaveBeenLastCalledWith(0, 0);
+    fireEvent.pointerMove(base, ptr(1, 100, 500));
+    expect(onChange).toHaveBeenLastCalledWith(0, 0);
+  });
+
   it("una segunda pointer se ignora", () => {
     const { onChange, base } = setup();
     fireEvent.pointerDown(base, ptr(1, 100, 500));
+    onChange.mockClear();
     fireEvent.pointerDown(base, ptr(2, 100, 456));
     fireEvent.pointerMove(base, ptr(2, 100, 456));
     expect(onChange).not.toHaveBeenCalled();

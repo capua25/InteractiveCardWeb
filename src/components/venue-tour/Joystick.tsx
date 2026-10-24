@@ -36,7 +36,7 @@ export function Joystick({ onChange }: JoystickProps) {
     const k = dist > JOYSTICK_RADIUS ? JOYSTICK_RADIUS / dist : 1;
     setOffset({ x: dx * k, y: dy * k });
     const { x, y } = joystickVector(dx, dy, JOYSTICK_RADIUS);
-    if (x !== 0 || y !== 0) onChangeRef.current(x, y);
+    onChangeRef.current(x, y);
   };
 
   const release = (event: ReactPointerEvent) => {
