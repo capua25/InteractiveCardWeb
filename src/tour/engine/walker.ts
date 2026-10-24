@@ -149,6 +149,7 @@ export function createWalker(o: {
     canvas.addEventListener("pointermove", onPointerMove);
     canvas.addEventListener("pointerup", onPointerEnd);
     canvas.addEventListener("pointercancel", onPointerEnd);
+    canvas.addEventListener("lostpointercapture", onPointerEnd);
     canvas.addEventListener("click", onClick);
     document.addEventListener("mousemove", onMouseMove);
   };
@@ -157,6 +158,7 @@ export function createWalker(o: {
     canvas.removeEventListener("pointermove", onPointerMove);
     canvas.removeEventListener("pointerup", onPointerEnd);
     canvas.removeEventListener("pointercancel", onPointerEnd);
+    canvas.removeEventListener("lostpointercapture", onPointerEnd);
     canvas.removeEventListener("click", onClick);
     document.removeEventListener("mousemove", onMouseMove);
   };

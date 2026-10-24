@@ -180,6 +180,16 @@ describe("createWalker", () => {
     expect(camera.rotation.y).toBeCloseTo(-10 * DRAG_LOOK, 9);
   });
 
+  it("lostpointercapture libera la pointer: otra puede arrastrar la mirada", () => {
+    const { camera, canvas, walker } = setup();
+    walker.enter();
+    canvas.dispatchEvent(pointer("pointerdown", { pointerId: 1, clientX: 0, clientY: 0 }));
+    canvas.dispatchEvent(pointer("lostpointercapture", { pointerId: 1, clientX: 0, clientY: 0 }));
+    canvas.dispatchEvent(pointer("pointerdown", { pointerId: 2, clientX: 0, clientY: 0 }));
+    canvas.dispatchEvent(pointer("pointermove", { pointerId: 2, clientX: 10, clientY: 0 }));
+    expect(camera.rotation.y).toBeCloseTo(-10 * DRAG_LOOK, 9);
+  });
+
   it("mirar pide un solo frame y renderiza sin caminar", () => {
     const { camera, canvas, walker, render, pending, advanceTo } = setup();
     walker.enter();
