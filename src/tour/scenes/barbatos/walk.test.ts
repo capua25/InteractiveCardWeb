@@ -68,6 +68,19 @@ describe("caminar en Barbato's", () => {
     expect(Math.abs(W.spawn.z)).toBeLessThan(hz - T);
   });
 
+  it("el maniquí deja ≥ 2·radio + 0.1 m hasta la mesa más cercana (cabe un visitante)", () => {
+    const m = L.mannequin;
+    const need = 2 * W.radius + 0.1;
+    const tableColliders = W.colliders.filter((c) => c.kind === "box" ? c.z0 >= 0 && c.z0 < 3 && c.x0 > m.x - 3 && c.x1 < m.x + 3 : false);
+    expect(tableColliders.length).toBeGreaterThan(0);
+    for (const c of tableColliders) {
+      if (c.kind !== "box") continue;
+      const dx = Math.max(c.x0 - m.x, 0, m.x - c.x1);
+      const dz = Math.max(c.z0 - m.z, 0, m.z - c.z1);
+      expect(Math.hypot(dx, dz) - m.radius).toBeGreaterThanOrEqual(need);
+    }
+  });
+
   it("el hueco de la puerta es transitable y el resto del frente no", () => {
     expect(free(-3, 5)).toBe(true);
     for (const x of [-8, -5, 0, 4, 8]) expect(free(x, 5), `x = ${x}`).toBe(false);

@@ -230,7 +230,7 @@ export const BARBATOS_DIMENSIONS: BarbatosDimensions = {
     lavenderOffset: 0.9,
   },
   tables: { rowsFromLeftWall: [2.5, 5.5, 8.5, 11.5, 14.5], fromLongWall: 2.6 },
-  mannequin: { height: 1.75, radius: 0.25, fromDoorAxis: 0, z: 0.7 },
+  mannequin: { height: 1.75, radius: 0.25, fromDoorAxis: 0, z: 0.55 },
   pointLights: {
     frontAhead: 0.8,
     side: [

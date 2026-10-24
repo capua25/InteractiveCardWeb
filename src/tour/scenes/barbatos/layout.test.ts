@@ -401,7 +401,7 @@ describe("anclaje: los elementos se mueven con su pared", () => {
 
 describe("maniquí de escala", () => {
   it("el maniquí mide 1.75 y está frente a la puerta", () => {
-    expect(BARBATOS_LAYOUT.mannequin).toEqual({ x: -3, z: 0.7, height: 1.75, radius: 0.25 });
+    expect(BARBATOS_LAYOUT.mannequin).toEqual({ x: -3, z: 0.55, height: 1.75, radius: 0.25 });
   });
   it("alargar fromLeft de la puerta mueve el maniquí con ella", () => {
     const moved = computeLayout({ ...BARBATOS_DIMENSIONS, frontDoor: { ...BARBATOS_DIMENSIONS.frontDoor, fromLeft: 8 } });
