@@ -24,16 +24,16 @@
 - Orden de la barra: Afuera, Adentro, Sin techo/Con techo, Bajar/Subir cortinas, **Caminar/Vista aérea**, Cerrar.
 - "Teléfono" = `(pointer: coarse)` y `min(screen.width, screen.height) < 768`; vertical = `(orientation: portrait)`. Joystick + arrastre táctil con `(pointer: coarse)`; teclado siempre; pointer lock/arrastre con mouse siempre.
 - Tests: unit `npx vitest run <ruta>`; tipos `npx tsc --noEmit`; lint `npm run lint`; e2e `npm run test:e2e` (build + start en :3100; `expect` 30 s). jsdom pone `event.timeStamp` con el reloj real: en tests de puntero/tiempo fijar `timeStamp` explícito (`Object.defineProperty(ev, "timeStamp", { value })`) y avanzar el tiempo del motor con el `frames.now()` falso, nunca con el reloj.
-- Build: `npm run build` obligatorio al final de toda task que toque un archivo `'use client'`, algo bajo `src/app/` o una frontera RSC (Tasks 7 y 8; la 9 lo corre por el `webServer`). En el resto, no.
+- Build: `npm run build` obligatorio al final de toda task que toque un archivo `'use client'`, algo bajo `src/app/` o una frontera RSC (Tasks 8 y 9; la 10 lo corre por el `webServer`). En el resto, no.
 - Commits convencionales, **sin** `Co-Authored-By` ni atribución a IA. Al menos un commit por task. **No merge, no push.**
 
 ## Review Focus
 
-1. Mantener W apretada y cambiar de pestaña / perder el foco de la ventana → la caminata se frena (no queda una tecla "pegada" ni un rAF vivo). Test en Task 8 (`perder el foco de la ventana frena la caminata`).
-2. El sistema cancela el toque del joystick (gesto de sistema, llamada) o el dedo sale de la zona → el joystick se recentra y el movimiento va a cero. Test en Task 6 (`pointercancel y lostpointercapture recentran y mandan cero`).
-3. Girar a vertical con el joystick apretado (el joystick se desmonta y nunca llega su `pointerup`) → la caminata se frena. Test en Task 8 (`si aparece el aviso con el joystick apretado, la caminata se frena`).
-4. Doble toque en "Caminar" durante el fundido, o cerrar el visor a mitad del fundido → una sola transición, estado coherente, nada llamado sobre un controlador ya liberado. Tests en Task 7 (`un segundo toque durante el fundido se ignora`, `cerrar durante el fundido no llama a setWalking`).
-5. Bajar las cortinas con la persona parada sobre la línea de las cortinas → la empuja al lado libre más cercano, no queda trabada. Test en Task 5 (`bajar cortinas con la persona sobre la línea la empuja afuera`).
+1. Mantener W apretada y cambiar de pestaña / perder el foco de la ventana → la caminata se frena (no queda una tecla "pegada" ni un rAF vivo). Test en Task 9 (`perder el foco de la ventana frena la caminata`).
+2. El sistema cancela el toque del joystick (gesto de sistema, llamada) o el dedo sale de la zona → el joystick se recentra y el movimiento va a cero. Test en Task 7 (`pointercancel y lostpointercapture recentran y mandan cero`).
+3. Girar a vertical con el joystick apretado (el joystick se desmonta y nunca llega su `pointerup`) → la caminata se frena. Test en Task 9 (`si aparece el aviso con el joystick apretado, la caminata se frena`).
+4. Doble toque en "Caminar" durante el fundido, o cerrar el visor a mitad del fundido → una sola transición, estado coherente, nada llamado sobre un controlador ya liberado. Tests en Task 8 (`un segundo toque durante el fundido se ignora`, `cerrar durante el fundido no llama a setWalking`).
+5. Bajar las cortinas con la persona parada sobre la línea de las cortinas → la empuja al lado libre más cercano, no queda trabada. Test en Task 6 (`bajar cortinas con la persona sobre la línea la empuja afuera`).
 
 ---
 
@@ -57,7 +57,7 @@
     walkable: Bounds2D;              // red de seguridad final (centro de la persona)
   };
   ```
-  `TourScene` suma `walk?: WalkConfig`. (`TourController` NO cambia en esta task: lo hace la Task 5.)
+  `TourScene` suma `walk?: WalkConfig`. (`TourController` NO cambia en esta task: lo hace la Task 6.)
 - Produces (`walk-physics.ts`, sin three):
   ```ts
   export const MAX_SUBSTEP = 0.05;
@@ -113,7 +113,7 @@
 - Consumes: `WalkConfig`, `Collider2D`, `isFree`, `stepWalk` (Task 1); `layout.mannequin` (Task 2).
 - Produces: `computeWalk(l: BarbatosLayout): WalkConfig` (puro, sin three). Constantes de huella al principio del archivo, cada una con comentario del elemento que copia: `ROUND_TABLE_R = 1.45` (sillas a 1,15 + medio asiento), `RECT_TABLE = { hw: 1.0, hd: 0.98 }`, `PERGOLA_COLUMN = { w: 0.75, d: 0.15 }`, `GALLERY_POST = 0.12`, `ENTRANCE_PILLAR = 0.55`, `GARLAND_POLE_R = 0.08`, `TRUNK_R = 0.2`, `SPAWN_INSET = 0.6`, `CURTAIN_DEPTH = 0.1`. Valores:
   - `spawn = { x: frontDoor.x, z: hz − T − SPAWN_INSET (= 4.1), yaw: 0 }`; `eyeHeight 1.65`, `radius 0.25`, `speed 1.4`.
-  - Muros del salón como cajas desde la cara interior hasta la cara exterior del zócalo (frente: `z ∈ [hz − T, hz − T + plinth.thickness]`; fondo espejado en −z; hastial +x igual en x): frente por tramos `l.plinth.front` (hueco de la puerta), fondo por tramos `l.plinth.back` (huecos de los 3 ventanales; pilares sólidos; el antepecho de 0,1 no cuenta), hastial +x entero. El hastial −x lo cubre la caja del anexo.
+  - Muros del salón como cajas desde la cara interior hasta la cara exterior del zócalo (frente: `z ∈ [hz − T, hz − T + plinth.thickness]`; fondo espejado en −z; hastial +x igual en x): frente por tramos `l.plinth.front` (hueco de la puerta), fondo por tramos `l.plinth.back` (huecos de los 3 ventanales; pilares sólidos). Los huecos salen **solo** de `l.plinth.back`, que se calcula desde `l.backWindows` (`x ± width/2`): ningún número propio en `walk.ts`. La Task 4 se apoya en eso (vano dibujado = hueco del collider), hastial +x entero. El hastial −x lo cubre la caja del anexo.
   - Cajas: anexo `x −15…−9, z zBack…zFront` (macizo, §5.1), chimenea interior, bloque exterior, losas de los aires, columnas de la pérgola, postes de la galería, pilares de la entrada, muros del lote (x = ±19, z = zBack, tramos `frontSegments` en zFront) y **tramo invisible** en `lot.entrance`.
   - Círculos: mesa redonda (`ROUND_TABLE_R`), anillo del fogón (`ringRadius`), postes de la guirnalda, maniquí (`mannequin.radius`), troncos (`TRUNK_R`) de `poplars`, `willows`, `tallSaplings`, `saplings` y `photinia` (decisión: los troncos colisionan; formios, plantines bajos de `wallRow` y pedregullo no). Mesa rectangular: caja `RECT_TABLE`.
   - `curtainColliders`: cajas de `CURTAIN_DEPTH` sobre `gallery.curtains.z` de −hx a hx, y sobre `curtains.end.x` de `zInner` a `curtains.z` (decisión: las cortinas bajas bloquean).
@@ -137,7 +137,27 @@
 - [ ] **Step 4:** `npx vitest run src/tour && npx tsc --noEmit` → PASS (el BFS debe tardar < 3 s; si no, subir `cell` a 0,2 que sigue sin saltar muros).
 - [ ] **Step 5:** commit `feat(tour): barbatos walk colliders, spawn and lot bounds`
 
-### Task 4: `Walker` — primera persona, mirada, pointer lock y rAF transitorio
+### Task 4: ventanales del fondo abiertos (puertas al parque)
+
+> Decidido (usuario, 2026-10-24): los 3 ventanales del fondo tienen que **verse abiertos**, para que al cruzarlos caminando no se atraviese vidrio ni cuadrícula. El *cómo* es decisión de Claude (a revisar): cada vano queda **abierto de par en par en todo su ancho**, sin vidrio, sin parantes y sin marco (las mochetas de revoque del vano hacen de jamba), y el antepecho de 0,1 m pasa a umbral a nivel del piso. Se eligió esto y no "hoja corrida al costado" porque calca la muesca de la puerta de `front-wall.ts`, no toca `primitives.ts`, y el ancho transitable queda igual al hueco que la Task 3 ya deja en los colliders (`l.plinth.back` ⇐ `l.backWindows`) sin ningún número nuevo. No suma materiales (saca meshes de `metal`/`glass`): el presupuesto e2e de draw calls (< 150) solo puede mejorar.
+
+**Files:**
+- Modify: `src/tour/scenes/barbatos/dimensions.ts` (`backWindows`: `sill: 0`, `height: 2.9` — el dintel queda donde estaba, 0,1 + 2,8; se borra `grid`), `src/tour/scenes/barbatos/layout.ts` (se borra `backWindowGrid` del tipo y del objeto), `src/tour/scenes/barbatos/elements/back-wall.ts`
+- Test: `src/tour/scenes/barbatos/elements/elements.test.ts`, `src/tour/scenes/barbatos/layout.test.ts`, `src/tour/scenes/barbatos/walk.test.ts`
+
+**Interfaces:**
+- Consumes: `computeWalk`, `isFree` (Tasks 1 y 3); `backWall`, `plinth` (elementos existentes); `l.backWindows: Opening[]` (fuente única del vano).
+- Produces: `l.backWindows[i]` con `sill === 0` y `height === 2.9`; `l.backWindowGrid` deja de existir (ningún otro uso: lo confirma `codegraph callers`/grep antes de borrarlo). `backWall.build` ya no llama a `P.frame` ni usa `rectHole` para el fondo: el contorno del muro lleva una **muesca** por vano, como la puerta del frente (`moveTo(-hx,0)` → por cada vano `x0,0 → x0,h → x1,h → x1,0` → `hx,0 → hx,WH → -hx,WH`), con `x0/x1 = w.x ∓ w.width/2`, `h = w.sill + w.height`. Un `rectHole` apoyado en `y = 0` tocaría el borde del contorno y triangula mal: por eso muesca.
+- [ ] **Step 1: tests que fallan**:
+  - layout: actualizar `los 3 ventanales del fondo con 2 pilares de 0,5 m` → sin la línea de `backWindowGrid`; suma `L0.backWindows.every((w) => w.sill === 0 && w.height === 2.9)`.
+  - elements: `los ventanales del fondo están abiertos: sin vidrio, parantes ni antepecho en el vano` → construir `backWall` y `plinth` con `testContext`, `updateMatrixWorld(true)`; para cada `w` de `backWindows`, x en 9 puntos de `w.x − w.width/2 + 0.01` a `w.x + w.width/2 − 0.01`, y ∈ `{0.05, 0.5, 1.5, 2.5, 2.85}`: un `THREE.Raycaster` desde `(x, y, −hz + 1)` hacia `(0,0,−1)` con `far = 3` contra los dos grupos (recursivo) → **0 intersecciones**. Control: el mismo rayo a `y = 0.05` en el centro de cada pilar (`backSconcesX` interiores) y a `y = 3.0` en `w.x` → ≥ 1 intersección. Además, ningún mesh de `backWall` tiene material `M("glass")`, y ningún vértice de `backWall` (en mundo) cae con `x ∈ (x0 + 1e-6, x1 − 1e-6)` y `y < w.sill + w.height − 1e-6` (sin caras en el vano; el umbral es el piso: `0.05` es el tope del piso `0.04` + ε).
+  - walk: `los huecos de los colliders del fondo son exactamente los vanos dibujados` → con `W = computeWalk(BARBATOS_LAYOUT)` y un mundo de radio `1e-4`, barrer `x` de `−hx` a `hx` con paso `0.005` sobre `z = −hz + T/2`; los tramos libres son 3 y sus bordes coinciden con `w.x ± w.width/2` de cada `backWindows` (± 0.005). Y con `computeLayout` de `cornerInset: 2.5`, lo mismo (cambiar el dato mueve vano y collider juntos).
+- [ ] **Step 2:** `npx vitest run src/tour/scenes/barbatos` → FAIL en los nuevos (vidrio y antepecho todavía ahí).
+- [ ] **Step 3:** implementar: datos en `dimensions.ts`/`layout.ts`, muescas en `back-wall.ts` sin `P.frame`. No tocar `primitives.ts` ni `walk.ts` (si el test de walk falla, el bug está en cómo la Task 3 deriva los huecos, no en un número a ajustar).
+- [ ] **Step 4:** `npx vitest run src/tour && npx tsc --noEmit && npm run lint` → PASS.
+- [ ] **Step 5:** commit `feat(tour): open back doorways to the park`
+
+### Task 5: `Walker` — primera persona, mirada, pointer lock y rAF transitorio
 
 **Files:**
 - Create: `src/tour/engine/walker.ts`
@@ -180,7 +200,7 @@
 - [ ] **Step 4:** `npx vitest run src/tour/engine && npx tsc --noEmit` → PASS.
 - [ ] **Step 5:** commit `feat(tour): first-person walker with transient frame loop and pointer lock`
 
-### Task 5: visor — `setWalking`, pose aérea, cortinas que bloquean
+### Task 6: visor — `setWalking`, pose aérea, cortinas que bloquean
 
 **Files:**
 - Modify: `src/tour/types.ts` (`TourController`), `src/tour/engine/viewer.ts`
@@ -188,7 +208,7 @@
 - Test: `src/tour/engine/viewer.test.ts`
 
 **Interfaces:**
-- Consumes: `createWalker` (Task 4); `TourScene.walk` (Task 1).
+- Consumes: `createWalker` (Task 5); `TourScene.walk` (Task 1).
 - Produces: `TourController` suma
   ```ts
   readonly canWalk: boolean;               // tourScene.walk existe
@@ -214,7 +234,7 @@
 - [ ] **Step 4:** `npx vitest run && npx tsc --noEmit` → PASS.
 - [ ] **Step 5:** commit `feat(tour): walk mode in the viewer with exact aerial pose restore`
 
-### Task 6: piezas React — joystick, entorno del dispositivo y ayuda recordada
+### Task 7: piezas React — joystick, entorno del dispositivo y ayuda recordada
 
 **Files:**
 - Create: `src/components/venue-tour/joystick-math.ts`, `src/components/venue-tour/Joystick.tsx`, `src/components/venue-tour/use-walk-environment.ts`, `src/components/venue-tour/walk-help.ts`
@@ -236,14 +256,14 @@
 - [ ] **Step 4:** `npx vitest run src/components/venue-tour && npx tsc --noEmit && npm run lint` → PASS.
 - [ ] **Step 5:** commit `feat(tour): hand-rolled joystick, device detection and first-time help flag`
 
-### Task 7: overlay — botón Caminar/Vista aérea, fundido y salidas
+### Task 8: overlay — botón Caminar/Vista aérea, fundido y salidas
 
 **Files:**
 - Modify: `src/components/venue-tour/TourOverlay.tsx`
 - Test: `src/components/venue-tour/TourOverlay.test.tsx`
 
 **Interfaces:**
-- Consumes: `canWalk`, `setWalking`, `setView` del controlador (Task 5); `useShouldAnimate()`.
+- Consumes: `canWalk`, `setWalking`, `setView` del controlador (Task 6); `useShouldAnimate()`.
 - Produces: estado `walking` (default `false`), `canWalk` (se fija al montar, como `hasCurtains`), `veil` (velo `data-testid="walk-veil"`, `absolute inset-0 bg-black pointer-events-none transition-opacity`, `data-state="opaque" | "clear"`, dentro del área del canvas, debajo de la barra). `export const FADE_MS = 200`. Botón entre cortinas y Cerrar, solo con `status === "ready" && canWalk`: `aria-pressed={walking}`, `toggleClass(walking)`, texto `walking ? "Vista aérea" : "Caminar"`. Transición `switchWalk(apply)`: si hay un fundido en curso, **se ignora**; con `shouldAnimate` → velo opaco, `setTimeout(FADE_MS)` → `apply()` → velo transparente; sin animar → `apply()` directo, sin velo. Caminar: `apply = setWalking(on)`. Afuera/Adentro caminando: `apply = controller.setView(v)` (el motor sale del modo) + `walking = false`. Mientras se camina, Afuera/Adentro muestran `aria-pressed="false"`; al salir con Vista aérea vuelve el `view` previo. `retry` y desmontaje limpian el timer; `retry` vuelve `walking` a `false`.
 - [ ] **Step 1: tests que fallan** (Vitest, `vi.useFakeTimers()` donde haga falta):
   - Actualizar `los botones siguen el orden…` → `["Afuera", "Adentro", "Sin techo", "Bajar cortinas", "Caminar", "Cerrar"]`.
@@ -261,7 +281,7 @@
 - [ ] **Step 5:** `npm run build` → éxito (`'use client'`).
 - [ ] **Step 6:** commit `feat(tour): walk toggle with fade in the tour overlay`
 
-### Task 8: overlay — controles mientras se camina
+### Task 9: overlay — controles mientras se camina
 
 **Files:**
 - Create: `src/components/venue-tour/WalkControls.tsx`
@@ -269,7 +289,7 @@
 - Test: `src/components/venue-tour/WalkControls.test.tsx`, `src/components/venue-tour/TourOverlay.test.tsx`
 
 **Interfaces:**
-- Consumes: `Joystick`, `useWalkEnvironment`, `shouldShowWalkHelp`/`markWalkHelpSeen` (Task 6); `setWalkInput` (Task 5).
+- Consumes: `Joystick`, `useWalkEnvironment`, `shouldShowWalkHelp`/`markWalkHelpSeen` (Task 7); `setWalkInput` (Task 6).
 - Produces:
   - `WalkControls({ onInput(x: number, y: number): void })` — montado por el overlay **solo** con `status === "ready" && walking`, dentro del área del canvas. Teclado en `document` (keydown/keyup por `event.code`: `KeyW/ArrowUp` adelante, `KeyS/ArrowDown` atrás, `KeyA/ArrowLeft` izquierda, `KeyD/ArrowRight` derecha; ignora con Ctrl/Meta/Alt; `preventDefault` en flechas; sin Shift para correr). Input = joystick + teclado, recortado a magnitud 1, enviado con `onInput` solo al cambiar. `window` `blur` y `visibilitychange` a oculto → teclas vacías y `onInput(0,0)`. Desmontar → `onInput(0,0)` y saca listeners. `coarse` → monta `Joystick`. `phonePortrait` → aviso `role="alert"` a pantalla completa del área del canvas (`absolute inset-0 z-20`, ícono de rotación inline SVG `aria-hidden`, texto `Girá el teléfono para caminar`), sin joystick, input forzado a cero; la barra queda afuera del aviso. Ayuda de primera vez (`role="status"`) con el texto táctil si `coarse`, el de mouse si `mouse` (ambos si los dos); se cierra a los `HELP_MS` o al primer input ≠ 0 y llama `markWalkHelpSeen()`.
   - `WalkHint()` — reemplaza el texto fijo de abajo mientras se camina: `Mover: joystick · Mirar: arrastrá` si `coarse`, `Mover: WASD · Mirar: clic y mouse` si `mouse` (unidos con ` · ` si ambos).
@@ -285,7 +305,7 @@
 - [ ] **Step 6: manual** (`npm run dev`, PC): con pointer lock activo, Escape suelta el lock y el visor sigue abierto en Chrome y Firefox; si hay Safari a mano, también. Anotar en el resumen de la task qué navegadores se probaron y si el `keydown` llegó a la página.
 - [ ] **Step 7:** commit `feat(tour): joystick, keyboard, rotate notice and help while walking`
 
-### Task 9: E2E — proyecto de escritorio y recorridos caminando
+### Task 10: E2E — proyecto de escritorio y recorridos caminando
 
 **Files:**
 - Modify: `playwright.config.ts`
@@ -293,7 +313,7 @@
 - Modify (solo si hace falta para reusar `openTour`/`trackThreeChunks`): extraer helpers a `e2e/helpers.ts` e importarlos desde `e2e/tour.spec.ts`
 
 **Interfaces:**
-- Consumes: `canvas[data-walk-pose]` (Task 4), `walk-joystick`, `walk-veil`, copy de Tasks 7–8.
+- Consumes: `canvas[data-walk-pose]` (Task 5), `walk-joystick`, `walk-veil`, copy de Tasks 8–9.
 - Produces: proyectos `mobile-chrome` (Pixel 7, `testIgnore: /walk-desktop\.spec\.ts/`) y `desktop-chrome` (`devices["Desktop Chrome"]`, `testMatch: /walk-desktop\.spec\.ts/`). Helper `touchDrag(page, from, to, holdMs)` con CDP (`page.context().newCDPSession(page)`, `Input.dispatchTouchEvent` start → moves → espera `holdMs` → end): toques reales con `pointerId` propios.
 - [ ] **Step 1: tests** (fallan hasta que corran contra el build con todo lo anterior; si alguna task previa quedó mal, fallan acá):
   - mobile `Caminar en vertical muestra el aviso; en horizontal aparece el joystick y caminar mueve la cámara`: `openTour`, tap `Caminar` → alerta `Girá el teléfono para caminar` visible, `Vista aérea` y `Cerrar` visibles; `page.setViewportSize({ width: 915, height: 412 })` → aviso oculto, `walk-joystick` visible; leer `data-walk-pose`; `touchDrag` desde el centro del joystick 40 px hacia arriba con `holdMs 600` → `expect.poll` de `data-walk-pose` distinto del inicial (z menor); tap `Vista aérea` → `Caminar` con `aria-pressed="false"`, `canvas` sin `data-walk-pose`, `data-draw-calls < 150`.
@@ -307,6 +327,6 @@
 
 ## Self-review (hecho al escribir)
 
-- Cobertura del spec: §2/§5 botón y spawn (T3, T5, T7); restaurar pose y trampa de `resize` (T5); controles §9 (T4, T6, T8); vertical §10 (T6, T8, T9); colisiones §11 incluidos ventanales, anexo sólido, entrada cerrada, `walkable`, troncos y cortinas (T3, T5); maniquí §12 (T2, T3); costo cero §13 (test de rAF intacto, walker sin listeners hasta `enter`, `WalkControls` montado solo caminando, sin libs); reduced motion (T7, T9); Escape/pointer lock §9.2 (T4, T8, T9 manual + e2e); Reintentar/cerrar (T7, T9); desktop e2e (T9).
-- Calidad de render sin cambios al caminar (§13): no hay task porque no se toca `pickQuality`; el reviewer verifica que T5 no cambie pixel ratio/sombras.
-- Nombres: `canWalk`/`setWalking`/`setWalkInput` (T5) usados igual en T7–T8; `WalkConfig`/`Collider2D`/`Bounds2D` (T1) en T3–T5; `data-walk-pose` (T4) en T5 y T9.
+- Cobertura del spec: §2/§5 botón y spawn (T3, T6, T8); restaurar pose y trampa de `resize` (T6); controles §9 (T5, T7, T9); vertical §10 (T7, T9, T10); colisiones §11 incluidos ventanales (T3) que además se ven abiertos con vano = hueco del collider (T4), anexo sólido, entrada cerrada, `walkable`, troncos y cortinas (T3, T6); maniquí §12 (T2, T3); costo cero §13 (test de rAF intacto, walker sin listeners hasta `enter`, `WalkControls` montado solo caminando, sin libs); reduced motion (T8, T10); Escape/pointer lock §9.2 (T5, T9, T10 manual + e2e); Reintentar/cerrar (T8, T10); desktop e2e (T10).
+- Calidad de render sin cambios al caminar (§13): no hay task porque no se toca `pickQuality`; el reviewer verifica que T6 no cambie pixel ratio/sombras.
+- Nombres: `canWalk`/`setWalking`/`setWalkInput` (T6) usados igual en T8–T9; `WalkConfig`/`Collider2D`/`Bounds2D` (T1) en T3–T6; `data-walk-pose` (T5) en T6 y T10.

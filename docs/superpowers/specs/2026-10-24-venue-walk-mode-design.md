@@ -286,7 +286,9 @@ walk?: {
 ## 15. Qué queda a criterio del builder
 
 - Ubicación exacta del maniquí (§12) y su forma.
-- Si el modelo de los ventanales del fondo necesita un ajuste visual (p. ej. el antepecho de 0,1 m) para que cruzarlos se vea creíble (§5).
+- ~~Si el modelo de los ventanales del fondo necesita un ajuste visual (p. ej. el antepecho de 0,1 m) para que cruzarlos se vea creíble (§5).~~ Ya no queda a criterio del builder:
+  - **Decidido (usuario, 2026-10-24):** los 3 ventanales del fondo se tienen que ver **abiertos**, para que al cruzarlos caminando no se atraviese vidrio ni cuadrícula.
+  - **Decisión del diseño (a revisar):** cada vano queda abierto en todo su ancho (sin vidrio, parantes ni marco; el muro lleva una muesca por vano como la puerta del frente) y el antepecho de 0,1 m pasa a umbral a nivel del piso (dintel a la misma altura, 2,9 m). El ancho dibujado y el hueco de los colliders salen los dos de `backWindows` (sin números duplicados). Sin materiales nuevos. Ver Task 4 del plan.
 - Representación de los colliders (segmentos, cajas, círculos, o una grilla) y radio del jugador, mientras cumpla §11.
 - Implementación del joystick: propio con Pointer Events (preferido por peso) o una librería chica con versión exacta; tamaño, zona muerta, si es fijo o aparece donde se apoya el dedo.
 - Forma exacta del contrato `TourController` / `TourScene.walk`.
