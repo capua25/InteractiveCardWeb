@@ -21,7 +21,7 @@ El público abre el recorrido desde un link, **casi siempre en el celular**. Tod
 - Un botón nuevo en la barra del visor, **"Caminar"**, que pone a la persona parada **justo adentro de la puerta principal, mirando hacia el salón**, con los ojos a **1,65 m**.
 - El **mismo botón**, que pasa a decir **"Vista aérea"**, sale del modo caminar y deja la cámara **exactamente como estaba** antes de entrar.
 - Controles: en celular, **joystick virtual** para moverse y **arrastrar el dedo** para mirar; en PC, **WASD** y **mouse con pointer lock**.
-- **Colisiones 2D** contra paredes, mesas y muro perimetral. Las puertas se pueden atravesar: se puede salir al pedregullo y rodear el salón hasta el parque y el fogón. **No se puede salir del lote.**
+- **Colisiones 2D** contra paredes, mesas y muro perimetral. Las puertas se pueden atravesar: la principal y los ventanales del fondo (que son puertas al parque, §5). Se puede salir al pedregullo, o cruzar el fondo del salón directo a la galería y el parque, y rodear hasta el fogón. **No se puede salir del lote.**
 - Un **maniquí estático de 1,75 m** en la escena, como referencia de escala.
 
 ## 3. No-objetivos
@@ -33,6 +33,7 @@ El público abre el recorrido desde un link, **casi siempre en el celular**. Tod
 - VR / WebXR, giroscopio, gamepad.
 - **Medir rendimiento en celulares de gama baja.** Queda para un esfuerzo aparte (decidido). Este diseño solo garantiza que el modo no agregue costo a quien no lo usa (§10).
 - Nuevas piezas de la escena más allá del maniquí.
+- **Modelar las puertas del anexo de piedra** (futuro): existen en la realidad, pero no se conoce su posición porque no hay fotos del interior hacia ese lado. Cuando haya fotos, se modelan y se abren sus huecos en los colliders (§5.1).
 
 ## 4. Anti-objetivos (lo que NO puede pasar)
 
@@ -53,8 +54,15 @@ El público abre el recorrido desde un link, **casi siempre en el celular**. Tod
   - PC: **WASD** + **mouse con pointer lock**.
 - **Celulares: el modo caminar exige horizontal.** En vertical, un aviso **bloqueante** "girá el teléfono" en **todos** los teléfonos, Android e iOS por igual. **Sin `screen.orientation.lock()` y sin API de fullscreen.**
 - **Colisiones 2D** contra paredes del edificio, mesas y muro perimetral. **Las puertas son transitables**: se puede salir al parque y al fogón. **No se puede salir del lote.**
+- **Los ventanales del fondo del salón SON puertas al parque/galería** (respuesta del usuario). El modo caminar tiene que dejar pasar por ellos (huecos en los colliders). Si el modelo 3D de los ventanales necesita un cambio visual para que atravesarlos se vea creíble (p. ej. el antepecho de 0,1 m), queda a criterio del builder.
 - Un **maniquí estático de 1,75 m** en la escena como referencia de escala. **Sin avatar en tercera persona.**
 - **Respetar `prefers-reduced-motion`** (mareo).
+
+### 5.1 Anexo de piedra (respuesta del usuario)
+
+**Decidido (usuario):** "hay varias puertas, no están puestas porque no tenemos fotos del interior del salón hacia ese lado". Es decir: el anexo tiene varias puertas en la realidad, pero no se conocen sus posiciones, así que **no están modeladas**.
+
+**Decisión del diseño (a revisar):** en este cambio el anexo queda como caja **maciza y no transitable** (collider sólido). Modelar sus puertas queda como trabajo futuro, cuando haya fotos (§3).
 
 ## 6. Propuesto por Claude, aprobado por el usuario
 
@@ -103,13 +111,13 @@ Ejes: x a lo largo del salón (−x anexo, +x hogar), z de fondo (−z, galería
 | Pieza | Datos para colisiones |
 |---|---|
 | Salón | 18 × 10 (`hx = 9`, `hz = 5`), muro `T = 0.3`: caras interiores en x = ±8,7, z = ±4,7 |
-| Puerta principal | en el muro del frente (z = +5), centro **x = −3,0**, ancho **2,6** (hueco x −4,3…−1,7), alto 2,7. **Es la única puerta del modelo** |
+| Puerta principal | en el muro del frente (z = +5), centro **x = −3,0**, ancho **2,6** (hueco x −4,3…−1,7), alto 2,7. **Única puerta del modelo hoy, pero no la única transitable: ver ventanales del fondo** |
 | Ventanas del frente / hastial | con antepecho (0,9 m): no transitables |
-| Ventanales del fondo | 3 en z = −5, tramo x −7,05…7,05, antepecho 0,1 m, con vidrio y cuadrícula: en el modelo son **ventanas**, no puertas (§14) |
+| Ventanales del fondo | 3 en z = −5, tramo x −7,05…7,05 (`backWindows`: 3 vanos, pilares de 0,5 m, alto 2,8, antepecho 0,1 m), con vidrio y cuadrícula. **Son puertas al parque/galería** (decidido, §5): en el modelo parecen ventanas, pero el modo caminar las atraviesa |
 | Chimenea interior | bloque centrado en x = 8,1, 1,2 (x) × 2,8 (z), contra el hastial +x |
 | Bloque exterior + aires | x 9…≈9,56 sobre z −2,6…2,6 (bloque 2,8 × 0,5 en z ±1,4; losas de los aires de 0,5 × 1,0 centradas en z = ±2,1) |
 | Mesas | 5 filas en x = −6,5 · −3,5 · −0,5 · 2,5 · 5,5, a z = ±2,4, alternando redondas (r 0,8, sillas a r 1,15) y rectangulares (2,0 × 0,9, sillas a ±0,75 en z). Frente a la puerta (fila x = −3,5, z = +2,4) hay una **rectangular**, con sillas hasta z ≈ 3,36 |
-| Anexo de piedra | caja maciza, x −15…−9, z −10,35…+5,06. Sin puertas |
+| Anexo de piedra | caja maciza, x −15…−9, z −10,35…+5,06. Sin puertas modeladas (en la realidad tiene varias, posiciones desconocidas, §5.1) |
 | Pérgola | columnas de listones en x = −5,8 y −0,2, z = 8 (≈0,72 × 0,1) |
 | Galería | piso z −5…−10; postes 0,12 × 0,12 en z = −10,1, x = −6, −3, 0, 3, 6, 9; abierta hacia el parque; extremo −x cerrado por el anexo; extremo +x con cortina. Cortinas: tramos entre postes y en el extremo +x (`gallery.curtains`) |
 | Fogón | anillo r 1,2 en (−9, −35,35); 6 postes de guirnalda en los vértices del hexágono r 5 |
@@ -118,7 +126,7 @@ Ejes: x a lo largo del salón (−x anexo, +x hogar), z de fondo (−z, galería
 
 El piso es plano a efectos prácticos (losa del salón 0,04 m, piso de la galería 0,12 m, pasto en y = 0): alcanza con ojos a altura fija.
 
-Para ir de la puerta al fogón hay que salir por el frente y rodear: por el lado del anexo (pasillo de 4 m entre x −19 y −15) o por el lado del hogar.
+Para ir de la puerta al fogón se puede salir por el frente y rodear (por el lado del anexo, pasillo de 4 m entre x −19 y −15, o por el lado del hogar), o cruzar el salón y salir por los ventanales del fondo a la galería y el parque.
 
 ### 7.5 Tests
 
@@ -184,6 +192,13 @@ walk?: {
 
 ### 9.3 Celular
 
+**Decisión del diseño (a revisar) - selección de controles:**
+
+- El **joystick virtual y la mirada por arrastre táctil** se montan cuando el dispositivo tiene puntero grueso (`pointer: coarse`): celulares, tablets y laptops táctiles.
+- **Teclado (WASD) y mouse con pointer lock** están **siempre activos**, sin importar el dispositivo.
+- El aviso bloqueante "girá el teléfono" sigue siendo **solo de teléfonos** (§10).
+- La ayuda de controles (§9.4 y el texto de abajo) muestra la o las variantes **realmente activas**.
+
 - **Joystick virtual** en la zona inferior izquierda; **arrastrar en el resto del canvas** para mirar. Multitouch: un dedo en el joystick y otro mirando a la vez, distinguidos por `pointerId`.
 - El canvas ya tiene `touch-action: none` (`viewer.ts` y el host del overlay): los gestos no hacen scroll ni zoom de página.
 - En horizontal la altura útil es poca (~360–430 px): la barra de botones de arriba y el texto de abajo comen espacio. El joystick tiene que caber sin tapar los botones ni quedar debajo de la barra de gestos del sistema (respetar `env(safe-area-inset-*)`).
@@ -210,8 +225,8 @@ walk?: {
 
 **Decisión del diseño (a revisar)** para completar la lista con lo que hoy está en `layout.ts`:
 
-- Muros del salón como segmentos con el hueco de la puerta principal (x −4,3…−1,7 en z = +5). Muro del fondo cerrado (ventanales, §14).
-- Anexo (caja maciza), chimenea interior, bloque exterior y aires.
+- Muros del salón como segmentos con el hueco de la puerta principal (x −4,3…−1,7 en z = +5) y los huecos de los 3 vanos de los ventanales del fondo en z = −5 (derivados de `backWindows`; los pilares entre vanos siguen siendo sólidos). El antepecho de 0,1 m no cuenta como obstáculo (se "pisa", como el resto del piso plano).
+- Anexo (caja maciza, sin puertas: §5.1), chimenea interior, bloque exterior y aires.
 - Mesas con sus sillas (un círculo por mesa redonda que abarque las sillas; un rectángulo por mesa rectangular con sus sillas).
 - Postes de la galería, columnas de la pérgola, pilares de la entrada, anillo del fogón, postes de la guirnalda, el maniquí.
 - Muro perimetral **y un tramo invisible en la entrada** del frente (x −14,25…−9,75): el usuario no sale a la calle.
@@ -237,6 +252,7 @@ walk?: {
 ## 13. Rendimiento: costo cero para quien no camina
 
 - **Bundle inicial:** el overlay se importa estático (§7.3). Lo que se agregue en React (botón, joystick, aviso, ayuda, velo) tiene que ser chico, o el joystick y el aviso se bajan con `import()` al tocar "Caminar" (a criterio del builder). Nada de librerías de joystick pesadas.
+- **Calidad de render (decisión del diseño, a revisar):** el modo caminar conserva el nivel que ya eligió `pickQuality()`. Al entrar no se sube detalle, sombras ni pixel ratio. Es coherente con el costo cero.
 - **Chunk del recorrido:** la lógica de caminar vive en `src/tour/` y llega con el chunk de la escena. Es poco código; si el builder quiere, el controlador de caminar se puede cargar con `import()` al entrar.
 - **En vista aérea:** sin listeners de teclado/puntero nuevos, sin rAF, sin geometría extra salvo el maniquí. El test "no deja un loop de requestAnimationFrame" sigue pasando sin cambios.
 - **Caminando quieto:** cero frames, igual que la vista aérea quieta.
@@ -247,6 +263,8 @@ walk?: {
 
 - Colliders de Barbato's (puros, desde `layout.ts`):
   - el hueco de la puerta principal es transitable y el resto del muro del frente no;
+  - los 3 vanos de los ventanales del fondo son transitables y los pilares entre ellos no; se puede ir del salón a la galería sin pasar por el frente;
+  - el anexo no es transitable (no hay hueco en sus paredes);
   - el lote es cerrado: no hay camino a x > 19, x < −19, z < −42,35 ni z > 17,65, **incluida la entrada**;
   - el spawn está libre, adentro del salón, a 1,65 m, mirando hacia −z;
   - hay camino de la puerta al fogón rodeando el salón (p. ej. un recorrido de puntos de prueba que no choca);
@@ -268,6 +286,7 @@ walk?: {
 ## 15. Qué queda a criterio del builder
 
 - Ubicación exacta del maniquí (§12) y su forma.
+- Si el modelo de los ventanales del fondo necesita un ajuste visual (p. ej. el antepecho de 0,1 m) para que cruzarlos se vea creíble (§5).
 - Representación de los colliders (segmentos, cajas, círculos, o una grilla) y radio del jugador, mientras cumpla §11.
 - Implementación del joystick: propio con Pointer Events (preferido por peso) o una librería chica con versión exacta; tamaño, zona muerta, si es fijo o aparece donde se apoya el dedo.
 - Forma exacta del contrato `TourController` / `TourScene.walk`.
@@ -292,11 +311,12 @@ walk?: {
 9. Ayuda de primera vez recordada en `localStorage` con try/catch.
 10. Tramo invisible que cierra la entrada del lote; caja `walkable` como red de seguridad.
 11. Maniquí visible también en vista aérea, con collider.
+12. El anexo de piedra queda sólido y no transitable en este cambio (sus puertas reales no se conocen, §5.1).
+13. Selección de controles por `pointer: coarse` (§9.3).
+14. Calidad de render sin cambios al caminar (§13).
 
-## 17. Preguntas abiertas
+## 17. Pregunta abierta
 
-No bloquean la entrega:
+No bloquea la entrega:
 
-- **¿Los ventanales del fondo son puertas?** En el modelo son ventanas con antepecho de 0,1 m, y la única puerta es la del frente. Si en el salón real se abren hacia la galería, conviene marcar en `dimensions.ts` cuáles son transitables y abrir su hueco en los colliders. Mientras tanto, al parque se llega rodeando.
-- **¿El anexo tiene puerta?** Hoy es una caja maciza. Si tiene y se quiere entrar, hace falta modelar su interior (fuera de alcance).
 - Medidas láser: siguen sin fecha; las colisiones se mueven solas con `dimensions.ts`.
