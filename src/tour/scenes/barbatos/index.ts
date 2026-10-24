@@ -7,6 +7,7 @@ import { ELEMENTS } from "./elements";
 import { BARBATOS_LAYOUT } from "./layout";
 import { createLights } from "./lights";
 import { BARBATOS_VIEWS } from "./views";
+import { computeWalk } from "./walk";
 
 export const barbatosScene: TourScene = {
   palette: { roof: ROOF_COLOR },
@@ -16,6 +17,7 @@ export const barbatosScene: TourScene = {
   background: "#e7a77a",
   fog: { near: 70, far: 190 },
   targetBounds: BARBATOS_LAYOUT.targetBounds,
+  walk: computeWalk(BARBATOS_LAYOUT),
 };
 
 export function mount(container: HTMLElement, options: MountOptions): TourController {

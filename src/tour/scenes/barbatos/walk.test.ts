@@ -1,0 +1,177 @@
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { createTestEngineContext } from "@/tour/engine/test-context";
+import { isFree, stepWalk, type P2, type WalkWorld } from "@/tour/engine/walk-physics";
+import type { Collider2D } from "@/tour/types";
+import { BARBATOS_DIMENSIONS as D } from "./dimensions";
+import { tables } from "./elements/tables";
+import { BARBATOS_LAYOUT as L, computeLayout } from "./layout";
+import { computeWalk } from "./walk";
+
+const W = computeWalk(L);
+const world: WalkWorld = { colliders: W.colliders, walkable: W.walkable, radius: W.radius };
+const free = (x: number, z: number, w: WalkWorld = world) => isFree({ x, z }, w);
+const { hz, wallThickness: T } = L.hall;
+const { zBack, zFront, halfWidth, wallThickness: t } = L.lot;
+
+/**
+ * BFS sobre una grilla de celdas `cell` en x ∈ [−21, 21], z ∈ [zBack − 2, zFront + 2]; una celda es transitable si su
+ * centro está libre según `isFree` (sin `walkable`: se prueban los colliders solos).
+ */
+function reachable(w: WalkWorld, from: P2, cell = 0.15) {
+  const x0 = -21, z0 = zBack - 2;
+  const nx = Math.ceil(42 / cell);
+  const nz = Math.ceil((zFront + 2 - z0) / cell);
+  const idx = (p: P2) => {
+    const i = Math.floor((p.x - x0) / cell);
+    const j = Math.floor((p.z - z0) / cell);
+    return i < 0 || j < 0 || i >= nx || j >= nz ? -1 : j * nx + i;
+  };
+  const center = (k: number): P2 => ({ x: x0 + ((k % nx) + 0.5) * cell, z: z0 + (Math.floor(k / nx) + 0.5) * cell });
+  const seen = new Uint8Array(nx * nz);
+  const cells: P2[] = [];
+  const start = idx(from);
+  if (start >= 0 && isFree(center(start), w)) {
+    seen[start] = 1;
+    const queue = [start];
+    for (let q = 0; q < queue.length; q++) {
+      const k = queue[q];
+      cells.push(center(k));
+      const i = k % nx, j = Math.floor(k / nx);
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const ni = i + di, nj = j + dj;
+        if (ni < 0 || nj < 0 || ni >= nx || nj >= nz) continue;
+        const n = nj * nx + ni;
+        if (seen[n]) continue;
+        seen[n] = 1;
+        if (isFree(center(n), w)) queue.push(n);
+        else seen[n] = 2;
+      }
+    }
+  }
+  const reached = new Set(cells.map((c) => idx(c)));
+  return { has: (p: P2) => reached.has(idx(p)), cells };
+}
+
+const fromSpawn = reachable(world, W.spawn);
+
+describe("caminar en Barbato's", () => {
+  it("el spawn está libre, adentro del salón, a 1.65, mirando a −z", () => {
+    expect(W.spawn.x).toBe(-3);
+    expect(W.spawn.z).toBeCloseTo(4.1, 9);
+    expect(W.spawn.yaw).toBe(0);
+    expect(W.eyeHeight).toBe(1.65);
+    expect(W.radius).toBe(0.25);
+    expect(W.speed).toBe(1.4);
+    expect(isFree(W.spawn, world)).toBe(true);
+    expect(Math.abs(W.spawn.z)).toBeLessThan(hz - T);
+  });
+
+  it("el hueco de la puerta es transitable y el resto del frente no", () => {
+    expect(free(-3, 5)).toBe(true);
+    for (const x of [-8, -5, 0, 4, 8]) expect(free(x, 5), `x = ${x}`).toBe(false);
+  });
+
+  it("los 3 ventanales son transitables y los pilares no", () => {
+    expect(L.backWindows).toHaveLength(3);
+    for (const w of L.backWindows) expect(free(w.x, -5), `ventanal en x = ${w.x}`).toBe(true);
+    const pillars = L.backSconcesX.slice(1, -1);
+    expect(pillars).toHaveLength(2);
+    for (const x of pillars) expect(free(x, -5), `pilar en x = ${x}`).toBe(false);
+  });
+
+  it("el anexo no es transitable", () => {
+    expect(fromSpawn.has({ x: -12, z: -2 })).toBe(false);
+    expect(fromSpawn.has({ x: -12, z: 4 })).toBe(false);
+  });
+
+  it("el lote es cerrado, incluida la entrada", () => {
+    const out = fromSpawn.cells.filter((c) => c.x > halfWidth || c.x < -halfWidth || c.z < zBack || c.z > zFront);
+    expect(out).toEqual([]);
+    expect(fromSpawn.has({ x: -12, z: zFront + 1 })).toBe(false);
+  });
+
+  it("se llega al fogón rodeando el salón y cruzando por los ventanales", () => {
+    for (const p of [
+      { x: -3, z: 6.5 }, // afuera, por la puerta
+      { x: -16.5, z: -10 }, // pasillo del anexo
+      { x: 0, z: -7.5 }, // galería
+      { x: 0, z: -20 }, // parque
+      { x: -9, z: -33 }, // junto al fogón
+    ]) expect(fromSpawn.has(p), `(${p.x}, ${p.z})`).toBe(true);
+  });
+
+  it("el maniquí no corta el pasillo central", () => {
+    expect(fromSpawn.has({ x: 6.5, z: 0 })).toBe(true); // frente al hogar
+    expect(free(-3, 0)).toBe(true); // se pasa al lado del maniquí
+  });
+
+  it("caminando la puerta se cruza con stepWalk", () => {
+    let p: P2 = { x: W.spawn.x, z: W.spawn.z };
+    for (let i = 0; i < 60; i++) p = stepWalk(p, { x: 0, z: 0.05 }, world);
+    expect(p.z).toBeGreaterThan(5.5);
+  });
+
+  it("al mover la puerta se mueven el hueco y el spawn", () => {
+    const moved = computeWalk(computeLayout({ ...D, frontDoor: { ...D.frontDoor, fromLeft: 8 } }));
+    const w2: WalkWorld = { colliders: moved.colliders, walkable: moved.walkable, radius: moved.radius };
+    expect(moved.spawn.x).toBe(-1);
+    expect(free(-1, 5, w2)).toBe(true);
+    expect(free(-3, 5, w2)).toBe(false);
+  });
+
+  it("con cortinas bajas no se sale de la galería por el costado largo", () => {
+    const cz = L.gallery.curtains.z;
+    const start = { x: 1.5, z: -9.5 }; // entre los postes de x = 0 y x = 3
+    const down: WalkWorld = { ...world, colliders: [...W.colliders, ...W.curtainColliders] };
+    expect(stepWalk(start, { x: 0, z: -2 }, down).z).toBeGreaterThan(cz);
+    // sin las cortinas, el mismo paso sale de la galería: el test distingue
+    expect(stepWalk(start, { x: 0, z: -2 }, world).z).toBeLessThan(cz);
+  });
+
+  it("las huellas de las mesas cubren sus instancias", () => {
+    const tableColliders = W.colliders.filter((c) =>
+      L.tables.some((s) =>
+        c.kind === "circle"
+          ? s.kind === "round" && c.x === s.x && c.z === s.z
+          : s.kind === "rect" && (c.x0 + c.x1) / 2 === s.x && (c.z0 + c.z1) / 2 === s.z,
+      ),
+    );
+    expect(tableColliders).toHaveLength(L.tables.length);
+    const covers = (c: Collider2D, p: P2) =>
+      c.kind === "circle"
+        ? Math.hypot(p.x - c.x, p.z - c.z) <= c.r + 0.01
+        : p.x >= c.x0 - 0.01 && p.x <= c.x1 + 0.01 && p.z >= c.z0 - 0.01 && p.z <= c.z1 + 0.01;
+
+    const obj = tables.build({ ...createTestEngineContext(), layout: L });
+    const meshes: THREE.InstancedMesh[] = [];
+    obj.traverse((o) => {
+      if (o instanceof THREE.InstancedMesh) meshes.push(o);
+    });
+    expect(meshes.length).toBeGreaterThan(0);
+    const m = new THREE.Matrix4();
+    let checked = 0;
+    for (const mesh of meshes) {
+      mesh.geometry.computeBoundingBox();
+      const b = mesh.geometry.boundingBox!;
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, m);
+        for (const [x, z] of [[b.min.x, b.min.z], [b.min.x, b.max.z], [b.max.x, b.min.z], [b.max.x, b.max.z]]) {
+          const v = new THREE.Vector3(x, b.min.y, z).applyMatrix4(m);
+          const p = { x: v.x, z: v.z };
+          expect(tableColliders.some((c) => covers(c, p)), `esquina (${p.x.toFixed(3)}, ${p.z.toFixed(3)})`).toBe(true);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it("walkable es el interior del lote menos el radio", () => {
+    const r = W.radius;
+    expect(W.walkable.x0).toBeCloseTo(-halfWidth + t / 2 + r, 9);
+    expect(W.walkable.x1).toBeCloseTo(halfWidth - t / 2 - r, 9);
+    expect(W.walkable.z0).toBeCloseTo(zBack + t / 2 + r, 9);
+    expect(W.walkable.z1).toBeCloseTo(zFront - t / 2 - r, 9);
+  });
+});
