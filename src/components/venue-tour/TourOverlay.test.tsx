@@ -695,6 +695,45 @@ describe("TourOverlay en pantalla baja", () => {
     expect(hint()).toHaveTextContent("Girar: arrastrá");
   });
 
+  it("volver a vista aérea antes de 4 s caminando muestra el texto aéreo 4 s más", async () => {
+    await renderShortReady(true);
+    advance(HINT_MS);
+    click("Caminar");
+    advance(FADE_MS);
+    advance(1000);
+    click("Vista aérea");
+    advance(FADE_MS);
+    expect(hint()).toHaveAttribute("data-state", "shown");
+    expect(hint()).toHaveTextContent("Girar: arrastrá");
+    advance(HINT_MS - 1);
+    expect(hint()).toHaveAttribute("data-state", "shown");
+    advance(1);
+    expect(hint()).toHaveAttribute("data-state", "hidden");
+  });
+
+  it("tras un error y Reintentar el texto vuelve a verse 4 s", async () => {
+    await renderShortReady(true);
+    advance(HINT_MS);
+    expect(hint()).toHaveAttribute("data-state", "hidden");
+    act(() => mount.mock.calls[0][1].onContextLost());
+    click("Reintentar");
+    await act(async () => {});
+    expect(screen.getByRole("button", { name: "Afuera" })).toBeInTheDocument();
+    expect(hint()).toHaveAttribute("data-state", "shown");
+    advance(HINT_MS);
+    expect(hint()).toHaveAttribute("data-state", "hidden");
+  });
+
+  it("baja → alta → baja vuelve a mostrar el texto 4 s", async () => {
+    const { screenSize } = await renderShortReady(true);
+    advance(HINT_MS);
+    act(() => screenSize.set(false));
+    act(() => screenSize.set(true));
+    expect(hint()).toHaveAttribute("data-state", "shown");
+    advance(HINT_MS);
+    expect(hint()).toHaveAttribute("data-state", "hidden");
+  });
+
   it("no corre el reloj mientras carga la escena", () => {
     mockShortScreen(true);
     vi.useFakeTimers();

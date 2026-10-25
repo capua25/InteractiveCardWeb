@@ -133,12 +133,17 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
   }, [walking]);
 
   // El reloj del texto de abajo arranca con la escena lista y de nuevo con cada cambio de texto.
+  // Cada ciclo termina olvidando lo ocultado: el mismo texto que vuelve (Vista aérea antes de
+  // los 4 s, Reintentar, girar a alta y de nuevo a baja) se ve otros 4 s.
   const hint = walking ? "walk" : "aerial";
   const hintCounts = shortScreen && status === "ready";
   useEffect(() => {
     if (!hintCounts) return;
     const timer = setTimeout(() => setHiddenHint(hint), HINT_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      setHiddenHint(null);
+    };
   }, [hintCounts, hint]);
   const hintHidden = hintCounts && hiddenHint === hint;
 
@@ -299,7 +304,7 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
         <p
           data-testid="tour-hint"
           data-state={hintHidden ? "hidden" : "shown"}
-          className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-neutral-900/75 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-sm text-white/85 backdrop-blur-sm [@media(max-height:500px)]:pt-2 [@media(max-height:500px)]:pb-[max(0.5rem,env(safe-area-inset-bottom))] ${shouldAnimate ? "transition-[opacity,visibility] duration-500" : ""} ${hintHidden ? "invisible opacity-0" : "opacity-100"}`}
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-neutral-900/75 pt-3 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] text-center text-sm text-white/85 backdrop-blur-sm [@media(max-height:500px)]:pt-2 [@media(max-height:500px)]:pb-[max(0.5rem,env(safe-area-inset-bottom))] ${shouldAnimate ? "transition-[opacity,visibility] duration-500" : ""} ${hintHidden ? "invisible opacity-0" : "opacity-100"}`}
         >
           {status === "ready" && walking ? <WalkHint /> : "Girar: arrastrá · Zoom: pellizcá · Mover: dos dedos"}
         </p>
