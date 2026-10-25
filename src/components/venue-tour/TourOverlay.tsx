@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { TourSceneId, VenueTheme } from "@/domain/venue";
 import { themeToCssVars } from "@/lib/theme";
@@ -23,10 +23,15 @@ export const FADE_MS = 200;
 // Un Escape que llega hasta 500 ms después de soltar el pointer lock es el mismo que lo soltó.
 const LOCK_ESCAPE_MS = 500;
 
+// En pantalla baja (teléfono en horizontal) el texto de abajo se va solo a los 4 s.
+export const HINT_MS = 4000;
+const SHORT_SCREEN = "(max-height: 500px)";
+
 type TourOverlayProps = { scene: TourSceneId; venueName: string; theme: VenueTheme; onClose: () => void };
 
+// En pantalla baja la barra va en una fila: menos relleno, pero el alto táctil de 44 px se queda.
 const buttonClass =
-  "min-h-11 min-w-11 rounded-full px-4 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  "min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-medium [@media(max-height:500px)]:px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 const toggleClass = (active: boolean) =>
   `${buttonClass} ${active ? "bg-primary text-white" : "bg-white/10 text-white hover:bg-white/20"}`;
 
@@ -42,7 +47,9 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
   const [walking, setWalking] = useState(false);
   const [canWalk, setCanWalk] = useState(false);
   const [veil, setVeil] = useState<"opaque" | "clear">("clear");
+  const [hiddenHint, setHiddenHint] = useState<"aerial" | "walk" | null>(null);
   const shouldAnimate = useShouldAnimate();
+  const shortScreen = useSyncExternalStore(subscribeShortScreen, readShortScreen, () => false);
   const hostRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -124,6 +131,16 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
       lockReleasedAtRef.current = null;
     };
   }, [walking]);
+
+  // El reloj del texto de abajo arranca con la escena lista y de nuevo con cada cambio de texto.
+  const hint = walking ? "walk" : "aerial";
+  const hintCounts = shortScreen && status === "ready";
+  useEffect(() => {
+    if (!hintCounts) return;
+    const timer = setTimeout(() => setHiddenHint(hint), HINT_MS);
+    return () => clearTimeout(timer);
+  }, [hintCounts, hint]);
+  const hintHidden = hintCounts && hiddenHint === hint;
 
   // Cerrar a mitad del fundido: el corte no llega a un controlador ya liberado.
   useEffect(() => () => cancelFade(fadeTimerRef), []);
@@ -251,38 +268,10 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
       aria-label={`Recorrido 3D de ${venueName}`}
       style={themeToCssVars(theme)}
       ref={dialogRef}
-      className="fixed inset-0 z-[60] flex flex-col bg-neutral-900 text-white"
+      className="fixed inset-0 z-[60] bg-neutral-900 text-white"
     >
-      <div className="relative z-10 flex flex-wrap items-center gap-2 p-3">
-        {status === "ready" ? (
-          <>
-            <button type="button" aria-pressed={!walking && view === "out"} className={toggleClass(!walking && view === "out")} onClick={() => selectView("out")}>
-              Afuera
-            </button>
-            <button type="button" aria-pressed={!walking && view === "in"} className={toggleClass(!walking && view === "in")} onClick={() => selectView("in")}>
-              Adentro
-            </button>
-            <button type="button" aria-pressed={!roofVisible} className={toggleClass(!roofVisible)} onClick={toggleRoof}>
-              {roofVisible ? "Sin techo" : "Con techo"}
-            </button>
-            {hasCurtains ? (
-              <button type="button" aria-pressed={!curtainsOpen} className={toggleClass(!curtainsOpen)} onClick={toggleCurtains}>
-                {curtainsOpen ? "Bajar cortinas" : "Subir cortinas"}
-              </button>
-            ) : null}
-            {canWalk ? (
-              <button type="button" aria-pressed={walking} className={toggleClass(walking)} onClick={toggleWalking}>
-                {walking ? "Vista aérea" : "Caminar"}
-              </button>
-            ) : null}
-          </>
-        ) : null}
-        <button ref={closeRef} type="button" className={`${buttonClass} ml-auto bg-white/10 text-white hover:bg-white/20`} onClick={onClose}>
-          Cerrar
-        </button>
-      </div>
-
-      <div className="relative flex-1">
+      {/* El 3D ocupa todo el diálogo; la barra y el texto de abajo flotan encima. */}
+      <div className="absolute inset-0">
         {supported ? (
           <div
             data-testid="tour-canvas-host"
@@ -303,35 +292,91 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
             style={{ transitionDuration: `${FADE_MS}ms` }}
           />
         ) : null}
-        {status === "ready" && walking ? (
-          <WalkControls ref={walkControlsRef} onInput={(x, y) => controllerRef.current?.setWalkInput(x, y)} />
-        ) : null}
-        {status === "loading" ? (
-          <TourLoader />
-        ) : null}
-        {status === "unsupported" ? (
-          <p className="absolute inset-0 flex items-center justify-center px-6 text-center">
-            Tu dispositivo no puede mostrar el recorrido 3D
-          </p>
-        ) : null}
-        {status === "error" ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
-            <p>No se pudo cargar el recorrido 3D</p>
-            <button type="button" className={`${buttonClass} bg-primary text-white`} onClick={retry}>
-              Reintentar
-            </button>
-          </div>
-        ) : null}
       </div>
 
+      {/* Encima del loader (z-10); el joystick (z-20) se dibuja por encima de este texto. */}
       {supported ? (
-        <p className="relative z-10 p-3 text-center text-sm text-white/70">
+        <p
+          data-testid="tour-hint"
+          data-state={hintHidden ? "hidden" : "shown"}
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-neutral-900/75 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-sm text-white/85 backdrop-blur-sm [@media(max-height:500px)]:pt-2 [@media(max-height:500px)]:pb-[max(0.5rem,env(safe-area-inset-bottom))] ${shouldAnimate ? "transition-[opacity,visibility] duration-500" : ""} ${hintHidden ? "invisible opacity-0" : "opacity-100"}`}
+        >
           {status === "ready" && walking ? <WalkHint /> : "Girar: arrastrá · Zoom: pellizcá · Mover: dos dedos"}
         </p>
       ) : null}
+
+      {/* Columna sin eventos: los toques pasan al canvas salvo en lo que los pide. */}
+      <div className="pointer-events-none absolute inset-0 flex flex-col">
+        <div
+          data-testid="tour-toolbar"
+          className="pointer-events-auto relative z-10 flex flex-wrap items-center gap-2 bg-neutral-900/75 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-3 pl-[max(0.75rem,env(safe-area-inset-left))] backdrop-blur-sm [@media(max-height:500px)]:flex-nowrap [@media(max-height:500px)]:gap-1.5 [@media(max-height:500px)]:overflow-x-auto [@media(max-height:500px)]:pt-[max(0.5rem,env(safe-area-inset-top))] [@media(max-height:500px)]:pr-[max(0.5rem,env(safe-area-inset-right))] [@media(max-height:500px)]:pb-2 [@media(max-height:500px)]:pl-[max(0.5rem,env(safe-area-inset-left))]"
+        >
+          {status === "ready" ? (
+            <>
+              <button type="button" aria-pressed={!walking && view === "out"} className={toggleClass(!walking && view === "out")} onClick={() => selectView("out")}>
+                Afuera
+              </button>
+              <button type="button" aria-pressed={!walking && view === "in"} className={toggleClass(!walking && view === "in")} onClick={() => selectView("in")}>
+                Adentro
+              </button>
+              <button type="button" aria-pressed={!roofVisible} className={toggleClass(!roofVisible)} onClick={toggleRoof}>
+                {roofVisible ? "Sin techo" : "Con techo"}
+              </button>
+              {hasCurtains ? (
+                <button type="button" aria-pressed={!curtainsOpen} className={toggleClass(!curtainsOpen)} onClick={toggleCurtains}>
+                  {curtainsOpen ? "Bajar cortinas" : "Subir cortinas"}
+                </button>
+              ) : null}
+              {canWalk ? (
+                <button type="button" aria-pressed={walking} className={toggleClass(walking)} onClick={toggleWalking}>
+                  {walking ? "Vista aérea" : "Caminar"}
+                </button>
+              ) : null}
+            </>
+          ) : null}
+          <button ref={closeRef} type="button" className={`${buttonClass} ml-auto bg-white/10 text-white hover:bg-white/20`} onClick={onClose}>
+            Cerrar
+          </button>
+        </div>
+
+        {/* Debajo de la barra: la ayuda de caminar, el aviso de girar y los estados de carga. */}
+        <div className="relative flex-1">
+          {status === "ready" && walking ? (
+            <WalkControls ref={walkControlsRef} onInput={(x, y) => controllerRef.current?.setWalkInput(x, y)} />
+          ) : null}
+          {status === "loading" ? (
+            <TourLoader />
+          ) : null}
+          {status === "unsupported" ? (
+            <p className="absolute inset-0 flex items-center justify-center px-6 text-center">
+              Tu dispositivo no puede mostrar el recorrido 3D
+            </p>
+          ) : null}
+          {status === "error" ? (
+            <div className="pointer-events-auto absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
+              <p>No se pudo cargar el recorrido 3D</p>
+              <button type="button" className={`${buttonClass} bg-primary text-white`} onClick={retry}>
+                Reintentar
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </div>
     </div>,
     document.body,
   );
+}
+
+function readShortScreen(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia(SHORT_SCREEN).matches;
+}
+
+// Sin matchMedia la pantalla cuenta como alta: el texto de abajo no se oculta.
+function subscribeShortScreen(onChange: () => void): () => void {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const list = window.matchMedia(SHORT_SCREEN);
+  list.addEventListener("change", onChange);
+  return () => list.removeEventListener("change", onChange);
 }
 
 function cancelFade(timerRef: { current: ReturnType<typeof setTimeout> | null }) {

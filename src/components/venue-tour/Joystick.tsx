@@ -67,7 +67,7 @@ export function Joystick({ onChange }: JoystickProps) {
       onPointerUp={release}
       onPointerCancel={release}
       onLostPointerCapture={release}
-      className="absolute rounded-full border border-white/30 bg-white/10 backdrop-blur-sm"
+      className="pointer-events-auto absolute z-20 rounded-full border border-white/30 bg-white/10 backdrop-blur-sm"
       style={{
         width: BASE_SIZE,
         height: BASE_SIZE,

@@ -15,6 +15,12 @@ function setup() {
 const ptr = (pointerId: number, clientX: number, clientY: number) => ({ pointerId, clientX, clientY, isPrimary: pointerId === 1 });
 
 describe("Joystick", () => {
+  // Vive en una columna sin eventos de puntero, debajo del texto de abajo (z-10).
+  it("toma los toques y se dibuja encima del texto de abajo", () => {
+    const { base } = setup();
+    expect(base).toHaveClass("pointer-events-auto", "z-20");
+  });
+
   it("arrastrar manda el vector y soltar manda cero", () => {
     const { onChange, base } = setup();
     fireEvent.pointerDown(base, ptr(1, 100, 500));

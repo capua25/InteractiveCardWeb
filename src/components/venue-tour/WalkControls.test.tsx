@@ -124,7 +124,7 @@ describe("WalkControls", () => {
     render(<WalkControls onInput={onInput} />);
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("Girá el teléfono para caminar");
-    expect(alert).toHaveClass("absolute", "inset-0", "z-20");
+    expect(alert).toHaveClass("absolute", "inset-0", "z-20", "pointer-events-auto");
     expect(alert.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     expect(screen.queryByTestId("walk-joystick")).not.toBeInTheDocument();
     // El teclado (de un teclado bluetooth) tampoco camina con el aviso puesto.

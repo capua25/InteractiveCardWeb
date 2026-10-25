@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { FADE_MS, TourOverlay } from "@/components/venue-tour/TourOverlay";
+import { FADE_MS, HINT_MS, TourOverlay } from "@/components/venue-tour/TourOverlay";
 import { loadTourScene } from "@/tour/registry";
 import type { TourModule } from "@/tour/types";
 import { hasWebGL } from "@/tour/webgl";
@@ -651,6 +651,151 @@ describe("TourOverlay", () => {
     });
   });
 });
+
+describe("TourOverlay en pantalla baja", () => {
+  // Reloj falso desde el render: la escena mockeada llega con microtareas (act las vacía).
+  const renderShortReady = async (short: boolean) => {
+    const screenSize = mockShortScreen(short);
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const utils = renderOverlay();
+    await act(async () => {});
+    expect(screen.getByRole("button", { name: "Afuera" })).toBeInTheDocument();
+    return { ...utils, screenSize };
+  };
+  const hint = () => screen.getByTestId("tour-hint");
+  const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+  const click = (name: string) => act(() => fireEvent.click(screen.getByRole("button", { name })));
+
+  it("el texto de abajo se oculta a los 4 s en pantalla baja", async () => {
+    await renderShortReady(true);
+    expect(hint()).toHaveAttribute("data-state", "shown");
+    advance(HINT_MS - 1);
+    expect(hint()).toHaveAttribute("data-state", "shown");
+    advance(1);
+    expect(hint()).toHaveAttribute("data-state", "hidden");
+    expect(hint()).toHaveClass("pointer-events-none", "invisible", "opacity-0");
+  });
+
+  it("reaparece al pasar a caminar y se vuelve a ocultar", async () => {
+    await renderShortReady(true);
+    advance(HINT_MS);
+    expect(hint()).toHaveAttribute("data-state", "hidden");
+    click("Caminar");
+    advance(FADE_MS);
+    expect(hint()).toHaveAttribute("data-state", "shown");
+    expect(hint()).toHaveTextContent("Mover: WASD");
+    advance(HINT_MS);
+    expect(hint()).toHaveAttribute("data-state", "hidden");
+    click("Vista aérea");
+    advance(FADE_MS);
+    expect(hint()).toHaveAttribute("data-state", "shown");
+    expect(hint()).toHaveTextContent("Girar: arrastrá");
+  });
+
+  it("no corre el reloj mientras carga la escena", () => {
+    mockShortScreen(true);
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    loadTourSceneMock.mockReturnValue(new Promise(() => {}));
+    renderOverlay();
+    advance(HINT_MS * 3);
+    expect(hint()).toHaveAttribute("data-state", "shown");
+  });
+
+  it("en pantalla alta queda siempre visible", async () => {
+    await renderShortReady(false);
+    advance(HINT_MS * 3);
+    expect(hint()).toHaveAttribute("data-state", "shown");
+    expect(hint()).not.toHaveClass("invisible");
+  });
+
+  it("sin matchMedia se trata como pantalla alta", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    renderOverlay();
+    await act(async () => {});
+    advance(HINT_MS * 3);
+    expect(hint()).toHaveAttribute("data-state", "shown");
+  });
+
+  it("al pasar de alta a baja empieza a contar y al volver a alta reaparece", async () => {
+    const { screenSize } = await renderShortReady(false);
+    act(() => screenSize.set(true));
+    advance(HINT_MS);
+    expect(hint()).toHaveAttribute("data-state", "hidden");
+    act(() => screenSize.set(false));
+    expect(hint()).toHaveAttribute("data-state", "shown");
+  });
+
+  it("anima el fundido por defecto", async () => {
+    await renderShortReady(true);
+    expect(hint().className).toMatch(/transition-\[opacity,visibility\]/);
+  });
+
+  it("con reduced motion se oculta sin transición", async () => {
+    reducedMotion.value = true;
+    await renderShortReady(true);
+    advance(HINT_MS);
+    expect(hint()).toHaveAttribute("data-state", "hidden");
+    expect(hint().className).not.toMatch(/transition/);
+  });
+
+  it("al desmontar se limpian el reloj del texto y el listener de matchMedia", async () => {
+    const { unmount, screenSize } = await renderShortReady(true);
+    expect(screenSize.listeners()).toBeGreaterThan(0);
+    // Otro timer ajeno al texto queda vivo igual en pantalla alta: se mide solo el del texto.
+    const pending = vi.getTimerCount();
+    unmount();
+    expect(vi.getTimerCount()).toBe(pending - 1);
+    expect(screenSize.listeners()).toBe(0);
+  });
+
+  it("la barra flota sobre el canvas, que ocupa todo el diálogo", async () => {
+    await renderShortReady(true);
+    const toolbar = screen.getByTestId("tour-toolbar");
+    const host = screen.getByTestId("tour-canvas-host");
+    expect(toolbar.contains(host)).toBe(false);
+    expect(host.parentElement).toHaveClass("absolute", "inset-0");
+    expect(hint()).toHaveClass("absolute", "pointer-events-none");
+  });
+});
+
+// matchMedia con solo `(max-height: 500px)` controlable y listeners de `change` contados.
+function mockShortScreen(initial: boolean) {
+  let short = initial;
+  const listeners = new Set<() => void>();
+  window.matchMedia = ((query: string) =>
+    ({
+      get matches() {
+        return query === "(max-height: 500px)" ? short : false;
+      },
+      media: query,
+      addEventListener: (_: string, fn: () => void) => {
+        if (query === "(max-height: 500px)") listeners.add(fn);
+      },
+      removeEventListener: (_: string, fn: () => void) => {
+        listeners.delete(fn);
+      },
+    }) as unknown as MediaQueryList) as typeof window.matchMedia;
+  onTestFinished(() => {
+    // @ts-expect-error restaurar el estado de jsdom (sin matchMedia)
+    delete window.matchMedia;
+  });
+  return {
+    set(value: boolean) {
+      short = value;
+      for (const fn of [...listeners]) fn();
+    },
+    listeners: () => listeners.size,
+  };
+}
 
 // Teléfono en vertical para useWalkEnvironment; se borra al terminar el test.
 function mockPhonePortrait() {

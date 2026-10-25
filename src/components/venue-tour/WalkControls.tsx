@@ -27,7 +27,7 @@ export type WalkControlsHandle = { dismissHelp(): void };
 
 type WalkControlsProps = { onInput: (x: number, y: number) => void; ref?: Ref<WalkControlsHandle> };
 
-/** Montado solo caminando, dentro del área del canvas (contenedor posicionado). */
+/** Montado solo caminando, debajo de la barra (contenedor posicionado y sin eventos de puntero). */
 export function WalkControls({ onInput, ref }: WalkControlsProps) {
   const { coarse, mouse, phonePortrait } = useWalkEnvironment();
   const [help, setHelp] = useState(shouldShowWalkHelp);
@@ -137,7 +137,7 @@ export function WalkControls({ onInput, ref }: WalkControlsProps) {
 
   if (phonePortrait) {
     return (
-      <div role="alert" className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-neutral-900 px-6 text-center">
+      <div role="alert" className="pointer-events-auto absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-neutral-900 px-6 text-center">
         <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
           <rect x="7" y="2" width="10" height="16" rx="2" />
           <path d="M11 15h2" />
