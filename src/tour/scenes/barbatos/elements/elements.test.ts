@@ -47,7 +47,10 @@ describe("ELEMENTS de Barbato's", () => {
     expect(plain).toBe(0);
   });
 
-  it("el maniquí mide 1.75, es de un solo material y se puede mergear", () => {
+  it("el maniquí mide 1.75, usa solo materiales de maniquí y se puede mergear", () => {
+    const allowed = ["mannequin", "mannequinSkin", "mannequinHair", "mannequinPants", "mannequinShoes"].map((k) =>
+      ctx.materials(k as Parameters<typeof ctx.materials>[0]),
+    );
     const obj = ELEMENTS.find((e) => e.id === "mannequin")!.build(ctx);
     const box = new THREE.Box3().setFromObject(obj);
     expect(box.min.y).toBeCloseTo(0, 6);
@@ -59,7 +62,7 @@ describe("ELEMENTS de Barbato's", () => {
       expect(o.userData.noMerge).toBeFalsy();
       if ((o as THREE.Mesh).isMesh) {
         meshes++;
-        expect((o as THREE.Mesh).material).toBe(ctx.materials("mannequin"));
+        expect(allowed).toContain((o as THREE.Mesh).material);
       }
     });
     expect(meshes).toBeGreaterThan(0);

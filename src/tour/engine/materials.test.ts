@@ -33,6 +33,13 @@ describe("materials", () => {
     expect(M("mannequin").color.getHexString()).toBe("d9d4cc");
   });
 
+  it("el maniquí tiene piel, pelo, pantalón y zapatos: opacos, planos y sin textura", () => {
+    for (const key of ["mannequinSkin", "mannequinHair", "mannequinPants", "mannequinShoes"] as const) {
+      expect(M(key)).toMatchObject({ transparent: false, opacity: 1, map: null });
+    }
+    expect(M("mannequinSkin").color.getHexString()).toBe("c8a08a");
+  });
+
   it("los apliques emiten luz cálida", () => {
     expect(M("sconce").emissiveIntensity).toBe(3);
     expect(M("bulb").emissiveIntensity).toBe(4);

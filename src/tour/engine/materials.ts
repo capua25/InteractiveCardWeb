@@ -6,7 +6,8 @@ export type MaterialKey =
   | "ceiling" | "wood" | "carpet" | "chair" | "trunk" | "wallLow"
   | "hearth" | "sconce" | "bulb" | "fire" | "glass"
   | "greyStucco" | "frameGray" | "frostedGlass" | "nylon" | "canvas" | "sand" | "woodDark" | "gabion"
-  | "leaves" | "willow" | "photinia" | "phormium" | "lavender" | "acWhite" | "mannequin";
+  | "leaves" | "willow" | "photinia" | "phormium" | "lavender" | "acWhite" | "mannequin"
+  | "mannequinSkin" | "mannequinHair" | "mannequinPants" | "mannequinShoes";
 
 // Follaje en tarjetas: recorte por alphaTest (sin blending, escribe profundidad, sombra recortada por el mismo
 // alphaTest en el depth material automático de three). Corte duro, sin alpha-to-coverage: el MSAA del renderer
@@ -77,7 +78,12 @@ export function createMaterials(
     frameGray: { color: "#8a8f86", roughness: 0.6, metalness: 0.3 },
     frostedGlass: { color: "#9db3ae", roughness: 0.5 },
     acWhite: { color: "#e8e8e4", roughness: 0.6 },
+    // maniquí de escala: "mannequin" es la camisa clara; piel/pelo/pantalón/zapatos planos, sin textura
     mannequin: { color: "#d9d4cc", roughness: 0.8 },
+    mannequinSkin: { color: "#c8a08a", roughness: 0.75 },
+    mannequinHair: { color: "#3a2c24", roughness: 0.9 },
+    mannequinPants: { color: "#3b4258", roughness: 0.85 },
+    mannequinShoes: { color: "#1c1a1a", roughness: 0.6 },
     nylon: {
       color: "#e9eef0", transparent: true, opacity: 0.35, side: THREE.DoubleSide,
       depthWrite: false, roughness: 0.6,
