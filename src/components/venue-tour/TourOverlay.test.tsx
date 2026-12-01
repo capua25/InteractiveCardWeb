@@ -18,7 +18,7 @@ vi.mock("motion/react", async (importOriginal) => ({
 const loadTourSceneMock = vi.mocked(loadTourScene);
 const hasWebGLMock = vi.mocked(hasWebGL);
 
-const controller = { setView: vi.fn(), setRoofVisible: vi.fn(), hasCurtains: true, setCurtainsOpen: vi.fn(), canWalk: true, setWalking: vi.fn(), setWalkInput: vi.fn(), dispose: vi.fn() };
+const controller = { setView: vi.fn(), setRoofVisible: vi.fn(), hasCurtains: true, setCurtainsOpen: vi.fn(), canWalk: true, hasFurniture: true, setFurnitureVisible: vi.fn(), setWalking: vi.fn(), setWalkInput: vi.fn(), dispose: vi.fn() };
 const mount = vi.fn<TourModule["mount"]>(() => controller);
 
 const theme = { primary: "#112233", accent: "#445566", fontHeading: "serif" };
@@ -35,6 +35,8 @@ beforeEach(() => {
   controller.setView.mockReset();
   controller.setRoofVisible.mockReset();
   controller.setCurtainsOpen.mockReset();
+  controller.setFurnitureVisible.mockReset();
+  controller.hasFurniture = true;
   controller.hasCurtains = true;
   reducedMotion.value = false;
   controller.dispose.mockReset();
@@ -81,10 +83,10 @@ describe("TourOverlay", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("los botones siguen el orden Afuera, Adentro, Sin techo, Bajar cortinas, Caminar, Cerrar", async () => {
+  it("los botones siguen el orden Afuera, Adentro, Sin techo, Bajar cortinas, Vaciar, Caminar, Cerrar", async () => {
     renderOverlay();
     await screen.findByRole("button", { name: "Afuera" });
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Afuera", "Adentro", "Sin techo", "Bajar cortinas", "Caminar", "Cerrar"]);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Afuera", "Adentro", "Sin techo", "Bajar cortinas", "Vaciar", "Caminar", "Cerrar"]);
   });
 
   it("Afuera y Adentro llaman a setView y aria-pressed sigue la vista activa", async () => {
@@ -110,6 +112,38 @@ describe("TourOverlay", () => {
     await userEvent.click(withRoof);
     expect(controller.setRoofVisible).toHaveBeenLastCalledWith(true);
     expect(screen.getByRole("button", { name: "Sin techo" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("Vaciar alterna setFurnitureVisible, aria-pressed y el texto; arranca amoblado", async () => {
+    renderOverlay();
+    const empty = await screen.findByRole("button", { name: "Vaciar" });
+    expect(empty).toHaveAttribute("aria-pressed", "false");
+    expect(controller.setFurnitureVisible).not.toHaveBeenCalled();
+    await userEvent.click(empty);
+    expect(controller.setFurnitureVisible).toHaveBeenLastCalledWith(false);
+    const furnish = screen.getByRole("button", { name: "Amoblar" });
+    expect(furnish).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(furnish);
+    expect(controller.setFurnitureVisible).toHaveBeenLastCalledWith(true);
+    expect(screen.getByRole("button", { name: "Vaciar" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("Vaciar sigue disponible caminando y no cambia el modo", async () => {
+    reducedMotion.value = true;
+    renderOverlay();
+    await userEvent.click(await screen.findByRole("button", { name: "Caminar" }));
+    expect(controller.setWalking).toHaveBeenLastCalledWith(true);
+    await userEvent.click(screen.getByRole("button", { name: "Vaciar" }));
+    expect(controller.setFurnitureVisible).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole("button", { name: "Vista aérea" })).toHaveAttribute("aria-pressed", "true");
+    expect(controller.setWalking).toHaveBeenCalledTimes(1);
+  });
+
+  it("sin hasFurniture no muestra Vaciar", async () => {
+    controller.hasFurniture = false;
+    renderOverlay();
+    await screen.findByRole("button", { name: "Sin techo" });
+    expect(screen.queryByRole("button", { name: "Vaciar" })).toBeNull();
   });
 
   it("Bajar cortinas alterna setCurtainsOpen, aria-pressed y el texto", async () => {

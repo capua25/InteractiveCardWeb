@@ -44,6 +44,8 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
   const [roofVisible, setRoofVisible] = useState(true);
   const [curtainsOpen, setCurtainsOpen] = useState(true);
   const [hasCurtains, setHasCurtains] = useState(false);
+  const [furnitureVisible, setFurnitureVisible] = useState(true);
+  const [hasFurniture, setHasFurniture] = useState(false);
   const [walking, setWalking] = useState(false);
   const [canWalk, setCanWalk] = useState(false);
   const [veil, setVeil] = useState<"opaque" | "clear">("clear");
@@ -189,6 +191,7 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
         }
         controllerRef.current = controller;
         setHasCurtains(controller.hasCurtains);
+        setHasFurniture(controller.hasFurniture);
         setCanWalk(controller.canWalk);
         setStatus("ready");
       },
@@ -212,6 +215,7 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
     setView("out");
     setRoofVisible(true);
     setCurtainsOpen(true);
+    setFurnitureVisible(true);
     setStatus("loading");
     setAttempt((n) => n + 1);
   };
@@ -264,6 +268,13 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
     const next = !curtainsOpen;
     controllerRef.current?.setCurtainsOpen(next, shouldAnimate);
     setCurtainsOpen(next);
+  };
+
+  // Mesas, sillas y alfombra; la cámara y la persona no se tocan, caminando también.
+  const toggleFurniture = () => {
+    const next = !furnitureVisible;
+    controllerRef.current?.setFurnitureVisible(next);
+    setFurnitureVisible(next);
   };
 
   return createPortal(
@@ -330,6 +341,11 @@ export function TourOverlay({ scene, venueName, theme, onClose }: TourOverlayPro
               {hasCurtains ? (
                 <button type="button" aria-pressed={!curtainsOpen} className={toggleClass(!curtainsOpen)} onClick={toggleCurtains}>
                   {curtainsOpen ? "Bajar cortinas" : "Subir cortinas"}
+                </button>
+              ) : null}
+              {hasFurniture ? (
+                <button type="button" aria-pressed={!furnitureVisible} className={toggleClass(!furnitureVisible)} onClick={toggleFurniture}>
+                  {furnitureVisible ? "Vaciar" : "Amoblar"}
                 </button>
               ) : null}
               {canWalk ? (

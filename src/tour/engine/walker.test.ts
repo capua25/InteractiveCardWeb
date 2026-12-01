@@ -35,6 +35,7 @@ const config = (): WalkConfig => ({
   speed: 1.4,
   colliders: [{ kind: "box", x0: -5, z0: -2.2, x1: 5, z1: -2 }],
   curtainColliders: [],
+  furnitureColliders: [],
   walkable: { x0: -50, z0: -50, x1: 50, z1: 50 },
 });
 
@@ -351,6 +352,34 @@ describe("createWalker", () => {
     walker.enter();
     expect(camera.position.z).toBeCloseTo(0.3, 9);
     expect(canvas.dataset.walkPose).toBe("0.00,0.30,0.00");
+  });
+
+  it("setFurnitureBlocking(false) saca los colliders del mobiliario y (true) los devuelve", () => {
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    const canvas = document.createElement("canvas");
+    const f = fakeFrames();
+    const render = vi.fn();
+    // Una mesa justo delante del spawn (a −z), más cerca que el muro.
+    const cfg = { ...config(), furnitureColliders: [{ kind: "box" as const, x0: -1, z0: -1.2, x1: 1, z1: -1 }] };
+    const walker = createWalker({ camera, canvas, config: cfg, render, frames: f.frames });
+    walker.enter();
+    const walkForward = (frames: number, from = 0) => {
+      walker.setInput(0, 1);
+      for (let i = 1; i <= frames; i++) f.advanceTo(from + i * 16);
+      walker.setInput(0, 0);
+    };
+    // Amoblado (por defecto): la mesa frena antes de la línea z = −1.
+    walkForward(60);
+    expect(camera.position.z).toBeGreaterThan(-1);
+    // Vacío: la misma ruta cruza donde estaba la mesa (el muro fijo está en z = −2).
+    render.mockClear();
+    walker.setFurnitureBlocking(false);
+    expect(render).toHaveBeenCalledTimes(1);
+    walkForward(60, 1000);
+    expect(camera.position.z).toBeLessThan(-1.2);
+    // De vuelta con mobiliario: quien quedó pegado a la huella sale de ella (radio 0.25 desde el borde −z).
+    walker.setFurnitureBlocking(true);
+    expect(camera.position.z).toBeLessThanOrEqual(-1.2 - 0.25 + 1e-6);
   });
 
   it("dispose sale y deja inerte al walker", () => {

@@ -15,6 +15,10 @@ export type TourController = {
   // Cortinas de la galería: `open` = enrolladas. Sin cortinas en la escena, no hace nada.
   readonly hasCurtains: boolean;
   setCurtainsOpen(open: boolean, animate: boolean): void;
+  // Mobiliario (mesas, sillas, alfombra): las piezas marcadas `userData.furniture`. Sin ellas, no hace nada.
+  // Oculto, tampoco choca para quien camina; no mueve la cámara ni la persona.
+  readonly hasFurniture: boolean;
+  setFurnitureVisible(visible: boolean): void;
   // Primera persona: `canWalk` = la escena trae `walk`. Corte directo (el fundido es de React).
   readonly canWalk: boolean;
   setWalking(on: boolean): void;
@@ -59,6 +63,7 @@ export type WalkConfig = {
   speed: number;
   colliders: Collider2D[];
   curtainColliders: Collider2D[]; // activos solo con las cortinas bajas
+  furnitureColliders: Collider2D[]; // mesas y sillas: activos solo con el mobiliario visible
   walkable: Bounds2D; // red de seguridad final (centro de la persona)
 };
 

@@ -27,6 +27,8 @@ let deps: Partial<ViewerDeps>;
 let container: HTMLDivElement;
 let rootMesh: THREE.Mesh;
 let roofMesh: THREE.Mesh;
+let furnitureGroup: THREE.Group;
+let furnitureMesh: THREE.Mesh;
 let curtainGroup: THREE.Group;
 let curtainGeos: THREE.BufferGeometry[];
 let curtainMats: THREE.Material[];
@@ -74,6 +76,10 @@ beforeEach(() => {
   };
   curtainGeos = [new THREE.BoxGeometry(), new THREE.BoxGeometry()];
   curtainMats = [new THREE.MeshStandardMaterial(), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.5 })];
+  furnitureMesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  furnitureGroup = new THREE.Group();
+  furnitureGroup.userData.furniture = true;
+  furnitureGroup.add(furnitureMesh);
   curtainGroup = new THREE.Group();
   curtainGroup.userData.noMerge = true;
   curtainGroup.add(new THREE.Mesh(curtainGeos[0], curtainMats[0]), new THREE.Mesh(curtainGeos[1], curtainMats[1]));
@@ -92,7 +98,7 @@ beforeEach(() => {
     build: () => {
       const root = new THREE.Group();
       const roofGroup = new THREE.Group();
-      root.add(roofGroup, rootMesh, curtainGroup);
+      root.add(roofGroup, rootMesh, curtainGroup, furnitureGroup);
       roofGroup.add(roofMesh);
       return { root, roofGroup, curtains: [curtainGroup] };
     },
@@ -111,6 +117,7 @@ beforeEach(() => {
       speed: 1.4,
       colliders: [],
       curtainColliders: [{ kind: "box", x0: -5, x1: 5, z0: 3.9, z1: 4.1 }],
+      furnitureColliders: [{ kind: "box", x0: -1, x1: 1, z0: 2.4, z1: 2.6 }],
       walkable: { x0: -30, z0: -30, x1: 30, z1: 30 },
     },
   };
@@ -211,6 +218,60 @@ describe("createViewer", () => {
     c.setRoofVisible(false);
     expect(roofMesh.parent!.visible).toBe(false);
     expect(renderer.render).toHaveBeenCalledTimes(1);
+  });
+
+  it("hasFurniture es true con piezas marcadas furniture y false sin ellas", () => {
+    expect(createViewer(container, scene, quality, { onContextLost, deps }).hasFurniture).toBe(true);
+    furnitureGroup.userData.furniture = false;
+    expect(createViewer(container, scene, quality, { onContextLost, deps }).hasFurniture).toBe(false);
+  });
+
+  it("setFurnitureVisible oculta solo lo marcado furniture, renderiza una vez y no mueve la cámara ni libera nada", () => {
+    const c = createViewer(container, scene, quality, { onContextLost, deps });
+    expect(furnitureGroup.visible).toBe(true); // amoblado por defecto
+    const cam = lastRenderedCamera();
+    const before = cam.position.clone();
+    const curtainsBefore = curtainGroup.visible;
+    const geoDispose = vi.spyOn(furnitureMesh.geometry, "dispose");
+    const matDispose = vi.spyOn(furnitureMesh.material as THREE.Material, "dispose");
+    renderer.render.mockClear();
+    c.setFurnitureVisible(false);
+    expect(furnitureGroup.visible).toBe(false);
+    expect(rootMesh.visible).toBe(true);
+    expect(roofMesh.parent!.visible).toBe(true);
+    expect(curtainGroup.visible).toBe(curtainsBefore);
+    expect(renderer.render).toHaveBeenCalledTimes(1);
+    expect(cam.position.distanceTo(before)).toBe(0);
+    c.setFurnitureVisible(true);
+    expect(furnitureGroup.visible).toBe(true);
+    expect(renderer.render).toHaveBeenCalledTimes(2);
+    expect(geoDispose).not.toHaveBeenCalled();
+    expect(matDispose).not.toHaveBeenCalled();
+  });
+
+  it("caminando, setFurnitureVisible no mueve a la persona y suelta/devuelve las colisiones", () => {
+    const c = createViewer(container, scene, quality, { onContextLost, deps });
+    c.setWalking(true);
+    const canvas = container.querySelector("canvas")!;
+    const pose = canvas.dataset.walkPose;
+    c.setFurnitureVisible(false);
+    expect(canvas.dataset.walkPose).toBe(pose);
+    // spawn (0, 4) mirando a −z: la caja del mobiliario (z 2.4–2.6) ya no frena.
+    c.setWalkInput(0, 1);
+    for (let i = 0; i < 120; i++) runFrame(16);
+    expect(Number(canvas.dataset.walkPose!.split(",")[1])).toBeLessThan(2.3);
+    c.setWalkInput(0, 0);
+    c.setFurnitureVisible(true);
+    expect(c.canWalk).toBe(true);
+  });
+
+  it("amoblado (por defecto) el mobiliario frena a quien camina", () => {
+    const c = createViewer(container, scene, quality, { onContextLost, deps });
+    c.setWalking(true);
+    const canvas = container.querySelector("canvas")!;
+    c.setWalkInput(0, 1);
+    for (let i = 0; i < 120; i++) runFrame(16);
+    expect(Number(canvas.dataset.walkPose!.split(",")[1])).toBeGreaterThan(2.6);
   });
 
   it("setView('in') lleva cámara y target a la vista Adentro", () => {

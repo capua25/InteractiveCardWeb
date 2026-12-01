@@ -129,6 +129,11 @@ export function createViewer(
       if (!mesh.isMesh || mesh.userData.noShadow || Array.isArray(mesh.material)) return;
       if (mesh.material.opacity === 1) mesh.castShadow = mesh.receiveShadow = true;
     });
+    // Piezas que "Vaciar" esconde: se piden marcadas `furniture` (las no fusionables quedan aparte).
+    const furniture: THREE.Object3D[] = [];
+    root.traverse((o) => {
+      if (o.userData.furniture) furniture.push(o);
+    });
     scene.add(root, ...tourScene.lights(quality));
     undo.push(disposeScene);
 
@@ -261,6 +266,13 @@ export function createViewer(
       setWalking,
       setWalkInput(x, y) {
         if (walker?.active) walker.setInput(x, y);
+      },
+      hasFurniture: furniture.length > 0,
+      setFurnitureVisible(visible) {
+        if (furniture.length === 0) return;
+        for (const o of furniture) o.visible = visible;
+        walker?.setFurnitureBlocking(visible);
+        render();
       },
       setRoofVisible(visible) {
         roofGroup.visible = visible;

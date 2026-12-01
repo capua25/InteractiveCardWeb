@@ -16,6 +16,7 @@ export type Walker = {
   exit(): void; // saca listeners, cancela frame, exitPointerLock si el lock es del canvas
   setInput(x: number, y: number): void; // x = derecha, y = adelante; magnitud recortada a 1
   setCurtainsBlocking(blocking: boolean): void; // suma/saca curtainColliders y llama resolve
+  setFurnitureBlocking(blocking: boolean): void; // ídem con furnitureColliders (por defecto bloquean)
   readonly active: boolean;
   dispose(): void;
 };
@@ -41,7 +42,18 @@ export function createWalker(o: {
   let inY = 0;
   let frameId: number | null = null;
   let last = 0;
-  let world: WalkWorld = { colliders: config.colliders, walkable: config.walkable, radius: config.radius };
+  let curtainsBlocking = false;
+  let furnitureBlocking = true;
+  const buildWorld = (): WalkWorld => ({
+    colliders: [
+      ...config.colliders,
+      ...(furnitureBlocking ? config.furnitureColliders : []),
+      ...(curtainsBlocking ? config.curtainColliders : []),
+    ],
+    walkable: config.walkable,
+    radius: config.radius,
+  });
+  let world: WalkWorld = buildWorld();
 
   let lookId: number | null = null;
   let lookType = "";
@@ -163,6 +175,16 @@ export function createWalker(o: {
     document.removeEventListener("mousemove", onMouseMove);
   };
 
+  // Cambió qué bloquea: quien quedó dentro de una huella nueva sale de ella.
+  const refreshWorld = () => {
+    world = buildWorld();
+    if (!active) return;
+    pos = resolve(pos, world);
+    applyCamera();
+    render();
+    writePose();
+  };
+
   const exit = () => {
     if (!active) return;
     active = false;
@@ -201,15 +223,12 @@ export function createWalker(o: {
       if (inX !== 0 || inY !== 0) kick();
     },
     setCurtainsBlocking(blocking) {
-      world = {
-        ...world,
-        colliders: blocking ? [...config.colliders, ...config.curtainColliders] : config.colliders,
-      };
-      if (!active) return;
-      pos = resolve(pos, world);
-      applyCamera();
-      render();
-      writePose();
+      curtainsBlocking = blocking;
+      refreshWorld();
+    },
+    setFurnitureBlocking(blocking) {
+      furnitureBlocking = blocking;
+      refreshWorld();
     },
     get active() {
       return active;

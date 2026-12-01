@@ -28,11 +28,11 @@ for (const size of SIZES) {
 
     const toolbar = dialog.getByTestId("tour-toolbar");
     const buttons = toolbar.getByRole("button");
-    await expect(buttons).toHaveCount(6);
+    await expect(buttons).toHaveCount(7);
     const tops = await buttons.evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)));
     expect(new Set(tops).size).toBe(1);
     expect((await box(toolbar)).height).toBeLessThanOrEqual(64);
-    // Entran los 6 sin desplazar la barra.
+    // Entran los 7 sin desplazar la barra.
     expect(await toolbar.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     for (const button of await buttons.all()) expect((await box(button)).height).toBeGreaterThanOrEqual(44);
 

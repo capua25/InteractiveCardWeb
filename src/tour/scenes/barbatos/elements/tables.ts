@@ -64,6 +64,7 @@ export const tables: SceneElement<BarbatosLayout> = {
     }
 
     const g = new THREE.Group();
+    g.userData.furniture = true; // lo esconde "Vaciar"
     for (const p of [seat, back, roundTop, pedestal, rectTop, leg]) if (p.matrices.length) g.add(toInstanced(p, materials));
     return g;
   },

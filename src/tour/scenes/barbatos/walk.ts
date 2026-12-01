@@ -69,7 +69,7 @@ export function computeWalk(l: BarbatosLayout): WalkConfig {
     ...trunks.map((p) => circle(p.x, p.z, TRUNK_R)),
   ];
 
-  const tables = l.tables.map((t) =>
+  const furnitureColliders = l.tables.map((t) =>
     t.kind === "round" ? circle(t.x, t.z, ROUND_TABLE_R) : centered(t.x, t.z, 2 * RECT_TABLE.hw, 2 * RECT_TABLE.hd),
   );
 
@@ -91,8 +91,9 @@ export function computeWalk(l: BarbatosLayout): WalkConfig {
     eyeHeight: EYE_HEIGHT,
     radius: RADIUS,
     speed: SPEED,
-    colliders: [...hallWalls, ...boxes, ...circles, ...tables],
+    colliders: [...hallWalls, ...boxes, ...circles],
     curtainColliders,
+    furnitureColliders,
     walkable,
   };
 }

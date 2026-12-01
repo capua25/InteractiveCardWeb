@@ -10,7 +10,11 @@ export const floor: SceneElement<BarbatosLayout> = {
     const { x0, x1, width } = l.carpet;
     const g = new THREE.Group();
     g.add(P.box(2 * hx - 2 * T, 0.04, 2 * hz - 2 * T, "cement", [0, 0.02, 0]));
-    g.add(P.box(x1 - x0, 0.03, width, "carpet", [(x0 + x1) / 2, 0.055, 0]));
+    const carpet = P.box(x1 - x0, 0.03, width, "carpet", [(x0 + x1) / 2, 0.055, 0]);
+    // Lo esconde "Vaciar"; noMerge lo deja como mesh propio tras el merge por material.
+    carpet.userData.furniture = true;
+    carpet.userData.noMerge = true;
+    g.add(carpet);
     return g;
   },
 };

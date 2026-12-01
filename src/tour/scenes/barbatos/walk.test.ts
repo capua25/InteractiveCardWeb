@@ -9,7 +9,9 @@ import { BARBATOS_LAYOUT as L, computeLayout } from "./layout";
 import { computeWalk } from "./walk";
 
 const W = computeWalk(L);
-const world: WalkWorld = { colliders: W.colliders, walkable: W.walkable, radius: W.radius };
+// Salón amoblado (el estado por defecto): los colliders de las mesas se suman a los fijos.
+const world: WalkWorld = { colliders: [...W.colliders, ...W.furnitureColliders], walkable: W.walkable, radius: W.radius };
+const emptyHall: WalkWorld = { colliders: W.colliders, walkable: W.walkable, radius: W.radius };
 const free = (x: number, z: number, w: WalkWorld = world) => isFree({ x, z }, w);
 const { hx, hz, wallThickness: T } = L.hall;
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
@@ -71,7 +73,7 @@ describe("caminar en Barbato's", () => {
   it("el maniquí deja ≥ 2·radio + 0.1 m hasta la mesa más cercana (cabe un visitante)", () => {
     const m = L.mannequin;
     const need = 2 * W.radius + 0.1;
-    const tableColliders = W.colliders.filter((c) => c.kind === "box" ? c.z0 >= 0 && c.z0 < 3 && c.x0 > m.x - 3 && c.x1 < m.x + 3 : false);
+    const tableColliders = W.furnitureColliders.filter((c) => c.kind === "box" ? c.z0 >= 0 && c.z0 < 3 && c.x0 > m.x - 3 && c.x1 < m.x + 3 : false);
     expect(tableColliders.length).toBeGreaterThan(0);
     for (const c of tableColliders) {
       if (c.kind !== "box") continue;
@@ -144,7 +146,7 @@ describe("caminar en Barbato's", () => {
 
   it("al mover la puerta se mueven el hueco y el spawn", () => {
     const moved = computeWalk(computeLayout({ ...D, frontDoor: { ...D.frontDoor, fromLeft: 8 } }));
-    const w2: WalkWorld = { colliders: moved.colliders, walkable: moved.walkable, radius: moved.radius };
+    const w2: WalkWorld = { colliders: [...moved.colliders, ...moved.furnitureColliders], walkable: moved.walkable, radius: moved.radius };
     expect(moved.spawn.x).toBe(-1);
     expect(free(-1, 5, w2)).toBe(true);
     expect(free(-3, 5, w2)).toBe(false);
@@ -153,14 +155,14 @@ describe("caminar en Barbato's", () => {
   it("con cortinas bajas no se sale de la galería por el costado largo", () => {
     const cz = L.gallery.curtains.z;
     const start = { x: 1.5, z: -9.5 }; // entre los postes de x = 0 y x = 3
-    const down: WalkWorld = { ...world, colliders: [...W.colliders, ...W.curtainColliders] };
+    const down: WalkWorld = { ...world, colliders: [...W.colliders, ...W.furnitureColliders, ...W.curtainColliders] };
     expect(stepWalk(start, { x: 0, z: -2 }, down).z).toBeGreaterThan(cz);
     // sin las cortinas, el mismo paso sale de la galería: el test distingue
     expect(stepWalk(start, { x: 0, z: -2 }, world).z).toBeLessThan(cz);
   });
 
   it("las huellas de las mesas cubren sus instancias", () => {
-    const tableColliders = W.colliders.filter((c) =>
+    const tableColliders = W.furnitureColliders.filter((c) =>
       L.tables.some((s) =>
         c.kind === "circle"
           ? s.kind === "round" && near(c.x, s.x) && near(c.z, s.z)
@@ -195,6 +197,19 @@ describe("caminar en Barbato's", () => {
       }
     }
     expect(checked).toBeGreaterThan(0);
+  });
+
+  it("las mesas son furnitureColliders, aparte de los fijos: sin ellas se puede cruzar el salón por donde estaban", () => {
+    expect(W.furnitureColliders).toHaveLength(L.tables.length);
+    const t = L.tables.find((s) => s.kind === "round")!;
+    // Con el salón amoblado el centro de una mesa redonda está ocupado; vacío, libre.
+    expect(free(t.x, t.z, world)).toBe(false);
+    expect(free(t.x, t.z, emptyHall)).toBe(true);
+    const r = L.tables.find((s) => s.kind === "rect")!;
+    expect(free(r.x, r.z, world)).toBe(false);
+    expect(free(r.x, r.z, emptyHall)).toBe(true);
+    // Ninguna huella de mesa quedó entre los colliders fijos.
+    for (const c of W.furnitureColliders) expect(W.colliders).not.toContain(c);
   });
 
   it("walkable es el interior del lote menos el radio", () => {
