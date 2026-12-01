@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { SceneElement } from "@/tour/types";
 import type { BarbatosLayout } from "../layout";
+import { linedWall } from "./lined-wall";
 
 // Muro del fondo (-z): tres vanos abiertos al parque (muesca por vano, sin vidrio ni marco; las mochetas son la jamba).
 export const backWall: SceneElement<BarbatosLayout> = {
@@ -23,7 +24,7 @@ export const backWall: SceneElement<BarbatosLayout> = {
     s.lineTo(hx, WH);
     s.lineTo(-hx, WH);
     s.closePath();
-    const wall = P.extrudeWall(s, T, "plaster");
+    const wall = linedWall(P, s, T, "end");
     wall.position.z = -hz;
     g.add(wall);
     return g;

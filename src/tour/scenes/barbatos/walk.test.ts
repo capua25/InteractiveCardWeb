@@ -248,3 +248,32 @@ describe("caminar en Barbato's", () => {
     }
   });
 });
+
+describe("hastial sur: barra, columna y entrepiso", () => {
+  const S = L.south;
+  const behindBar = { x: (-hx + T + S.bar.x0) / 2, z: (S.bar.z0 + S.bar.z1) / 2 };
+  const frontOfBar = { x: (S.bar.x1 + S.entrepiso.x1) / 2, z: (S.bar.z0 + S.bar.z1) / 2 };
+
+  it("la barra, la columna acanalada y los postes del entrepiso bloquean, con y sin mobiliario", () => {
+    for (const w of [world, emptyHall]) {
+      expect(isFree({ x: (S.bar.x0 + S.bar.x1) / 2, z: -2.5 }, w)).toBe(false);
+      expect(isFree({ x: (S.column.x0 + S.column.x1) / 2, z: (S.column.z0 + S.column.z1) / 2 }, w)).toBe(false);
+      for (const p of S.entrepiso.posts) expect(isFree({ x: p.x, z: p.z }, w)).toBe(false);
+    }
+  });
+
+  it("el espacio detrás de la barra (puerta de la cocina) se alcanza desde el spawn, amoblado o vacío", () => {
+    expect(fromSpawn.has(behindBar)).toBe(true);
+    // (amoblado, la primera fila de mesas cae delante de la barra; vacío, la zona de la barra se camina entera)
+    expect(reachable(emptyHall, W.spawn).has(frontOfBar)).toBe(true);
+    const kitchenDoorFront = { x: -hx + T + 0.4, z: (S.kitchenDoor.z0 + S.kitchenDoor.z1) / 2 };
+    expect(isFree(kitchenDoorFront, world)).toBe(true);
+    expect(fromSpawn.has(kitchenDoorFront)).toBe(true);
+    expect(reachable(emptyHall, W.spawn).has(kitchenDoorFront)).toBe(true);
+  });
+
+  it("el hall sigue cerrado hacia el anexo: la cocina todavía no es transitable", () => {
+    expect(free(-12, -2)).toBe(false);
+    expect(free(-12, 4)).toBe(false);
+  });
+});

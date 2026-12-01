@@ -68,6 +68,21 @@ export type BarbatosDimensions = {
     rearWindow: { width: number; height: number };
     rearPlinthRatio: number;
   };
+  // Hastial sur (-x) por dentro, medido desde el eje del salón (z) y la cara interior del hastial (x). Estimado de
+  // las fotos del interior (sin medidas láser): cada abertura es `z` = centro, `width`, `sill`, `height`.
+  south: {
+    corridor: { z: number; width: number; height: number }; // hueco al pasillo de sanitarios
+    kitchenDoor: { z: number; width: number; height: number }; // puerta de madera a la cocina
+    passWindows: { zs: number[]; width: number; sill: number; height: number }; // ventanas pasaplatos detrás de la barra
+    paneWindow: { z: number; width: number; sill: number; height: number }; // ventana de 6 paños, lado +z
+    glazedDoor: { z: number; width: number; height: number };
+    flutedWall: { z: number; width: number; height: number }; // paño acanalado pegado al hastial
+    ac: { z: number; y: number; w: number; h: number; d: number }; // split interior en lo alto
+    entrepiso: { level: number; depth: number; zFront: number; beam: number; railHeight: number; joistSpacing: number; postZs: number[] };
+    column: { z: number; width: number; depth: number }; // columna acanalada: frente alineado con el frente del entrepiso
+    bar: { z0: number; z1: number; depth: number; fromWall: number; height: number; topThickness: number; topOverhang: number };
+    pendants: { count: number; zFirst: number; step: number; y: number; shadeRadius: number; shadeHeight: number };
+  };
   // Desde el frente.
   pergola: { distanceFromFront: number; height: number; columnsFromAxis: number };
   // Desde el fondo.
@@ -199,6 +214,19 @@ export const BARBATOS_DIMENSIONS: BarbatosDimensions = {
     frontWindow: { width: 0.7, height: 1.5 },
     rearWindow: { width: 2.6, height: 0.55 },
     rearPlinthRatio: 0.2,
+  },
+  south: {
+    corridor: { z: 0.05, width: 1.1, height: 2.2 },
+    kitchenDoor: { z: -1.325, width: 0.95, height: 2.05 },
+    passWindows: { zs: [-2.925, -4.025], width: 0.95, sill: 1.05, height: 1.35 },
+    paneWindow: { z: 2.15, width: 1.3, sill: 1.0, height: 1.5 },
+    glazedDoor: { z: 4.2, width: 0.9, height: 2.1 },
+    flutedWall: { z: 3.325, width: 0.75, height: 2.4 },
+    ac: { z: 0.05, y: 4.3, w: 1.05, h: 0.3, d: 0.22 },
+    entrepiso: { level: 2.7, depth: 3, zFront: 1.3, beam: 0.2, railHeight: 1, joistSpacing: 0.6, postZs: [-0.7, -4.6] },
+    column: { z: 0.9, width: 0.8, depth: 0.4 },
+    bar: { z0: -4.7, z1: -0.7, depth: 0.55, fromWall: 1.1, height: 1.05, topThickness: 0.05, topOverhang: 0.05 },
+    pendants: { count: 5, zFirst: -1.1, step: -0.8, y: 2.05, shadeRadius: 0.2, shadeHeight: 0.14 },
   },
   pergola: { distanceFromFront: 3, height: 3.4, columnsFromAxis: 2.8 },
   gallery: { depth: 5, roofOverhang: 0.35, postInset: 0.1, postSpacing: 3, postCount: 6, postHeight: 3.3, fasciaHeight: 0.3, curtains: { skirtHeight: 0.9, rollRadius: 0.08, offset: 0.08 } },

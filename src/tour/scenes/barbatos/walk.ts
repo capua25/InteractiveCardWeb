@@ -9,6 +9,7 @@ const GALLERY_POST = 0.12; // gallery.ts: postes de 0,12 × 0,12
 const ENTRANCE_PILLAR = 0.55; // park.ts: PILLAR.size
 const GARLAND_POLE_R = 0.08; // garland.ts: POLE_RADIUS 0,05 con margen
 const TRUNK_R = 0.2; // vegetation.ts: troncos (0,06–0,11) con margen para el follaje bajo; álamos, sauces, plantines, photinia
+const ENTREPISO_POST = 0.1; // elements/entrepiso.ts: postes de acero de 0,1 × 0,1
 const SPAWN_INSET = 0.6; // del spawn a la cara interior del muro del frente
 const CURTAIN_DEPTH = 0.1; // gallery-curtains.ts: paño de lona colgado sobre `curtains.z` / `curtains.end.x`
 
@@ -42,7 +43,13 @@ export function computeWalk(l: BarbatosLayout): WalkConfig {
   const lt = l.lot;
   const lw = lt.wallThickness;
   const hw = lt.halfWidth;
+  const so = l.south;
   const boxes: Collider2D[] = [
+    // hastial sur: barra (con el vuelo de la tapa), columna acanalada y postes del entrepiso; el paso detrás de la
+    // barra (hacia la puerta de la cocina) queda libre por su extremo +z
+    box(so.bar.x0, so.bar.x1 + so.bar.topOverhang, so.bar.z0, so.bar.z1),
+    box(so.column.x0, so.column.x1, so.column.z0, so.column.z1),
+    ...so.entrepiso.posts.map((p) => centered(p.x, p.z, ENTREPISO_POST, ENTREPISO_POST)),
     box(a.x - a.width / 2, a.x + a.width / 2, a.zBack, a.zFront), // anexo macizo
     centered(c.x, 0, c.depth, c.width), // chimenea interior
     centered(s.x, 0, s.depth, s.width), // bloque exterior

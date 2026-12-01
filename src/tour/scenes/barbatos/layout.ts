@@ -9,6 +9,23 @@ export type Segment = { x0: number; x1: number };
 export type TableSpot = { x: number; z: number; kind: "round" | "rect" };
 export type P2 = { x: number; z: number };
 
+export type ZSpan = { z0: number; z1: number };
+// Hastial sur (-x) por dentro. Aberturas: z0/z1 = extremos en z (z0 < z1), sobre la cara interior x = innerX.
+export type SouthLayout = {
+  innerX: number;
+  corridor: ZSpan & { height: number };
+  kitchenDoor: ZSpan & { height: number };
+  passWindows: (ZSpan & { sill: number; height: number })[];
+  paneWindow: ZSpan & { sill: number; height: number };
+  glazedDoor: ZSpan & { height: number };
+  flutedWall: ZSpan & { height: number };
+  ac: { x: number; y: number; z: number; w: number; h: number; d: number };
+  entrepiso: ZSpan & { x0: number; x1: number; level: number; beam: number; railHeight: number; joistSpacing: number; posts: { x: number; z: number }[] };
+  column: ZSpan & { x0: number; x1: number; height: number };
+  bar: ZSpan & { x0: number; x1: number; height: number; topThickness: number; topOverhang: number };
+  pendants: { x: number; y: number; zs: number[]; shadeRadius: number; shadeHeight: number };
+};
+
 export type BarbatosLayout = {
   hall: {
     hx: number;
@@ -26,6 +43,7 @@ export type BarbatosLayout = {
   backSconcesX: number[];
   backSconceY: number;
   gableWindows: { z: number; width: number; height: number; sill: number }[];
+  south: SouthLayout;
   plinth: { height: number; thickness: number; front: Segment[]; back: Segment[] };
   trussesX: number[];
   roof: { gableOverhang: number; eaveOverhang: number };
@@ -231,6 +249,52 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
     height: fw.height,
     sill: fw.sill,
   }));
+
+  // Hastial sur: aberturas centradas en z (redondeadas a 0,1 mm para que los extremos sean números limpios).
+  const sw = d.south;
+  const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
+  const span = (z: number, width: number): ZSpan => ({ z0: r4(z - width / 2), z1: r4(z + width / 2) });
+  const innerX = -hx + T;
+  const ep = sw.entrepiso;
+  const epX1 = innerX + ep.depth;
+  const south: SouthLayout = {
+    innerX,
+    corridor: { ...span(sw.corridor.z, sw.corridor.width), height: sw.corridor.height },
+    kitchenDoor: { ...span(sw.kitchenDoor.z, sw.kitchenDoor.width), height: sw.kitchenDoor.height },
+    passWindows: sw.passWindows.zs.map((z) => ({ ...span(z, sw.passWindows.width), sill: sw.passWindows.sill, height: sw.passWindows.height })),
+    paneWindow: { ...span(sw.paneWindow.z, sw.paneWindow.width), sill: sw.paneWindow.sill, height: sw.paneWindow.height },
+    glazedDoor: { ...span(sw.glazedDoor.z, sw.glazedDoor.width), height: sw.glazedDoor.height },
+    flutedWall: { ...span(sw.flutedWall.z, sw.flutedWall.width), height: sw.flutedWall.height },
+    ac: { x: innerX + sw.ac.d / 2, y: sw.ac.y, z: sw.ac.z, w: sw.ac.w, h: sw.ac.h, d: sw.ac.d },
+    entrepiso: {
+      x0: innerX,
+      x1: epX1,
+      z0: -(hz - T),
+      z1: ep.zFront,
+      level: ep.level,
+      beam: ep.beam,
+      railHeight: ep.railHeight,
+      joistSpacing: ep.joistSpacing,
+      posts: ep.postZs.map((z) => ({ x: epX1 - 0.05, z })),
+    },
+    column: { x0: epX1 - sw.column.depth, x1: epX1, ...span(sw.column.z, sw.column.width), height: ep.level - ep.beam },
+    bar: {
+      x0: innerX + sw.bar.fromWall,
+      x1: innerX + sw.bar.fromWall + sw.bar.depth,
+      z0: sw.bar.z0,
+      z1: sw.bar.z1,
+      height: sw.bar.height,
+      topThickness: sw.bar.topThickness,
+      topOverhang: sw.bar.topOverhang,
+    },
+    pendants: {
+      x: innerX + sw.bar.fromWall + sw.bar.depth / 2,
+      y: sw.pendants.y,
+      zs: Array.from({ length: sw.pendants.count }, (_, i) => r4(sw.pendants.zFirst + i * sw.pendants.step)),
+      shadeRadius: sw.pendants.shadeRadius,
+      shadeHeight: sw.pendants.shadeHeight,
+    },
+  };
 
   // Zócalo: de -hx-overhang a hx+overhang, cortado en la puerta (frente) y los ventanales (fondo).
   const p = d.plinth;
@@ -491,6 +555,7 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
     backSconcesX,
     backSconceY: bw.sconceHeight,
     gableWindows,
+    south,
     plinth,
     trussesX,
     roof: { ...d.roof },

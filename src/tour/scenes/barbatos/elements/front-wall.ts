@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { SceneElement } from "@/tour/types";
 import type { BarbatosLayout } from "../layout";
+import { linedWall } from "./lined-wall";
 import { sconce } from "./sconce";
 
 // Muro del frente (+z): contorno con muesca de puerta, huecos de ventanas, marcos y apliques.
@@ -21,7 +22,7 @@ export const frontWall: SceneElement<BarbatosLayout> = {
     s.lineTo(-hx, WH);
     s.closePath();
     for (const w of l.frontWindows) s.holes.push(P.rectHole(w.x - w.width / 2, w.sill, w.x + w.width / 2, w.sill + w.height));
-    const wall = P.extrudeWall(s, T, "plaster");
+    const wall = linedWall(P, s, T, "start");
     wall.position.z = hz - T;
     g.add(wall);
     for (const w of l.frontWindows) g.add(P.frame("z", w.x, hz - T / 2, w.sill, w.width, w.height, T));

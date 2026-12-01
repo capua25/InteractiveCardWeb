@@ -46,7 +46,7 @@ export function canvasTex(
 
 export const TEXTURE_KEYS = [
   "stone", "ceiling", "wood", "roof", "gravel",
-  "plaster", "wallLow", "cement", "grass", "carpet",
+  "plaster", "wallLow", "cement", "grass", "carpet", "block", "fluted",
   "leaves", "photiniaLeaves", "willow", "lavender", "flax",
 ] as const;
 export type TextureKey = (typeof TEXTURE_KEYS)[number];
@@ -172,8 +172,41 @@ export function makeTextures(maxAnisotropy: number, detail: GeometryDetail = "hi
     noise(g, s, 3000, 1, ["#b83030", "#5e1010"], 0.25);
   });
 
+  // Bloque de hormigón gris del interior: tile de 0,8 × 0,8 m (UNIT.block) = 2 bloques de 0,4 × 0,2 m por hilada
+  // y 4 hiladas, trabadas medio bloque. 256 px → 128 px por bloque, junta de 3 px. Los bloques se pintan con
+  // envoltura horizontal para que el tile cierre sin costura.
+  const block = tex(256, (g, s) => {
+    const R = rng(31);
+    g.fillStyle = "#7c8176"; // mortero
+    g.fillRect(0, 0, s, s);
+    const bw = s / 2, bh = s / 4, joint = 3;
+    for (let row = 0; row < 4; row++) {
+      const off = row % 2 ? bw / 2 : 0;
+      for (let k = -1; k < 2; k++) {
+        const x = off + k * bw;
+        const l = 56 + R() * 6;
+        g.fillStyle = `hsl(${92 + R() * 8},${6 + R() * 3}%,${l}%)`;
+        g.fillRect(x + joint / 2, row * bh + joint / 2, bw - joint, bh - joint);
+      }
+    }
+    noise(g, s, 5000, 2, ["#000", "#fff"], 0.07);
+  });
+
+  // Listones verticales negros (paneles y frente de la barra): 8 estrías por tile de 0,56 m = 7 cm cada una.
+  const fluted = tex(128, (g, s) => {
+    const period = s / 8;
+    g.fillStyle = "#0b0b0c";
+    g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 8; i++) {
+      g.fillStyle = "#26272a";
+      g.fillRect(i * period + 3, 0, period - 7, s);
+      g.fillStyle = "#3a3b3f"; // brillo del borde del listón
+      g.fillRect(i * period + 3, 0, 2, s);
+    }
+  });
+
   return {
-    stone, ceiling, wood: ceiling, roof, gravel, plaster, wallLow, cement, grass, carpet,
+    stone, ceiling, wood: ceiling, roof, gravel, plaster, wallLow, cement, grass, carpet, block, fluted,
     ...makeFoliageTextures(detail, maxAnisotropy),
   };
 }

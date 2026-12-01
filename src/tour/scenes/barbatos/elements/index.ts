@@ -4,7 +4,9 @@ import { acUnits } from "./ac-units";
 import { annex } from "./annex";
 import { annexRoof } from "./annex-roof";
 import { backWall } from "./back-wall";
+import { bar } from "./bar";
 import { chimney } from "./chimney";
+import { entrepiso } from "./entrepiso";
 import { firePit } from "./fire-pit";
 import { floor } from "./floor";
 import { forecourt } from "./forecourt";
@@ -21,6 +23,7 @@ import { patio } from "./patio";
 import { pergola } from "./pergola";
 import { plinth } from "./plinth";
 import { roof } from "./roof";
+import { southWall } from "./south-wall";
 import { tables } from "./tables";
 import { trusses } from "./trusses";
 import { vegetation } from "./vegetation";
@@ -33,6 +36,9 @@ export const ELEMENTS: readonly SceneElement<BarbatosLayout>[] = [
   frontWall,
   backWall,
   gables,
+  southWall,
+  entrepiso,
+  bar,
   plinth,
   floor,
   chimney,
