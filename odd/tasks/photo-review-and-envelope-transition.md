@@ -15,8 +15,8 @@ Branches: feat/tour-photo-review (main checkout, includes fix/barbatos-location 
 
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
-| T1 | S1 | delegated (Writer trigger a: parallel with T2, separate worktree) | done (writer; parent commits) | |
-| T2 | S2 | delegated (Writer trigger a: parallel with T1, separate worktree) | pending | |
+| T1 | S1 | delegated (Writer trigger a: parallel with T2, separate worktree) | done | 392439d |
+| T2 | S2 | delegated (Writer trigger a: parallel with T1, separate worktree) | done | see git log (envelope commit) |
 
 ## Log
 
@@ -43,3 +43,4 @@ Branches: feat/tour-photo-review (main checkout, includes fix/barbatos-location 
   | West wall now stucco | reads dark teal when in shade | Stucco hex is tuned for sunlit faces; accepted (photos also show dark olive in shade). |
 - L3 (T1 tests/evidence). RED first: 5 failing (pass-window count, fan above window, corridor sconces, annex west stucco, chimney size). Updated on purpose: `south-wall.test.ts` (1 pass window, no "ventana 2"), `kitchen.test.ts` (window ref [1] -> [0]; new tests listed above), `materials.test.ts` (frostedGlass hex d6e4ff).
 - L4 (T1 follow-up, coordinator): the annex west wall read near-black teal in shade (`greyStucco` #76a0c4 is tuned for sunlit faces). Photos 01/02 show a light warm grey-beige even at dusk. FIX: new material `annexStucco` (#d2e2ff + a faint neutral emissive #46443c so the shaded face does not go dark) used by the annex west wall, rear wall and chimney stack; `greyStucco` left unchanged (now unused by scene meshes, kept in the material set). Tests updated: `kitchen.test.ts` and `elements.test.ts` look for `annexStucco`; `materials.test.ts` pins its hex. Screenshots: scratchpad `review/after2-aerial-2.png` (west wall, shade) and `review/after2-aerial-1.png` (rear/park side).
+- L5 (T2, from worktree writer): envelope phases idle → opening (~0.9 s) → expanding (0.7 s, letter scales to cover the viewport) → fading (0.45 s); reduced motion = 0.25 s fade; overlay unmounts via usePresence/safeToRemove. Verified: vitest 545, tsc, lint, build, playwright 30 passed. Leftover: unused envelope exports in src/lib/motion.ts.
