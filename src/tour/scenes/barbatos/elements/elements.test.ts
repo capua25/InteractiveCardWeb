@@ -23,19 +23,19 @@ describe("ELEMENTS de Barbato's", () => {
   it("registra los elementos del v6 en orden", () => {
     expect(ELEMENTS.map((e) => e.id)).toEqual([
       "ground", "patio", "forecourt", "front-wall", "back-wall", "gables", "south-wall", "entrepiso", "bar", "plinth", "floor", "chimney", "ac-units", "trusses",
-      "roof", "annex", "annex-roof", "pergola", "gallery", "gallery-roof", "gallery-curtains", "park", "fire-pit", "vegetation", "garland", "tables", "mannequin",
+      "roof", "annex", "kitchen", "kitchen-ceiling", "annex-roof", "annex-chimney", "pergola", "gallery", "gallery-roof", "gallery-curtains", "park", "fire-pit", "vegetation", "garland", "tables", "mannequin",
     ]);
   });
 
-  it("solo roof, annex-roof y gallery-roof se ocultan con Sin techo", () => {
-    expect(ELEMENTS.filter((e) => e.group === "roof").map((e) => e.id)).toEqual(["roof", "annex-roof", "gallery-roof"]);
+  it("solo roof, el cielorraso y el techo del anexo, su chimenea y gallery-roof se ocultan con Sin techo", () => {
+    expect(ELEMENTS.filter((e) => e.group === "roof").map((e) => e.id)).toEqual(["roof", "kitchen-ceiling", "annex-roof", "annex-chimney", "gallery-roof"]);
   });
 
   it.each(ELEMENTS.map((e) => [e.id, e] as const))("%s construye un Object3D con la layout por defecto", (_id, element) => {
     expect(element.build(ctx)).toBeInstanceOf(THREE.Object3D);
   });
 
-  it("tables instancia 60 sillas (asiento y respaldo) y no crea un mesh por silla", () => {
+  it("tables instancia 48 sillas (asiento y respaldo) y no crea un mesh por silla", () => {
     const obj = ELEMENTS.find((e) => e.id === "tables")!.build(ctx);
     const instanced: THREE.InstancedMesh[] = [];
     let plain = 0;
@@ -43,7 +43,7 @@ describe("ELEMENTS de Barbato's", () => {
       if ((o as THREE.InstancedMesh).isInstancedMesh) instanced.push(o as THREE.InstancedMesh);
       else if ((o as THREE.Mesh).isMesh) plain++;
     });
-    expect(instanced.filter((m) => m.material === ctx.materials("chair")).map((m) => m.count)).toEqual([60, 60]);
+    expect(instanced.filter((m) => m.material === ctx.materials("chair")).map((m) => m.count)).toEqual([48, 48]);
     expect(plain).toBe(0);
   });
 

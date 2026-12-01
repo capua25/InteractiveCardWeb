@@ -29,5 +29,12 @@ export function createLights(layout: BarbatosLayout, quality: Quality): THREE.Ob
     return p;
   });
 
-  return [hemi, sun, sun.target, ...points];
+  // luces blancas del interior del anexo (LED de la cocina y del pasillo)
+  const indoor = layout.kitchen.lights.map((l) => {
+    const p = new THREE.PointLight("#f4f7ff", l.intensity, l.distance, 1.6);
+    p.position.set(l.x, l.y, l.z);
+    return p;
+  });
+
+  return [hemi, sun, sun.target, ...points, ...indoor];
 }

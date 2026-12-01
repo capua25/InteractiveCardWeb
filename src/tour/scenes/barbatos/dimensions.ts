@@ -83,6 +83,23 @@ export type BarbatosDimensions = {
     bar: { z0: number; z1: number; depth: number; fromWall: number; height: number; topThickness: number; topOverhang: number };
     pendants: { count: number; zFirst: number; step: number; y: number; shadeRadius: number; shadeHeight: number };
   };
+  // Interior del anexo (cocina, pasillo de sanitarios, vestíbulo y sanitarios), de las fotos 03 y 09-10. Las posiciones
+  // de los muebles de la cocina son (u, v) desde la esquina oeste-fondo de la cocina: u = metros hacia +x (el salón),
+  // v = metros hacia +z (el frente), medidas entre las caras terminadas de los muros.
+  kitchen: {
+    ceilingHeight: number;
+    wall: number; // espesor de los muros del anexo y de los tabiques
+    eastWall: number; // espesor del muro este del anexo donde no hay hastial (z < −hz)
+    liner: number; // revestimiento fino (mármol, pintura) pegado a los muros
+    corridorLength: number; // del hastial a la puerta del fondo
+    vestibuleDepth: number; // cuarto detrás de la ventana de 6 paños y la puerta vidriada
+    fixtures: Record<"fridgeCounter" | "alcove" | "grillCart" | "table" | "passCounter" | "shelving" | "bin", { u0: number; u1: number; v0: number; v1: number; h: number }>;
+    window: { v: number; width: number; sill: number; height: number }; // ventana corrediza sobre el muro de mármol
+    fan: { v: number; y: number; radius: number }; // extractor redondo
+    leds: { u: number; vs: number[]; w: number; d: number };
+    light: { intensity: number; distance: number }; // las dos de la cocina
+    corridorLight: { intensity: number; distance: number };
+  };
   // Desde el frente.
   pergola: { distanceFromFront: number; height: number; columnsFromAxis: number };
   // Desde el fondo.
@@ -228,6 +245,28 @@ export const BARBATOS_DIMENSIONS: BarbatosDimensions = {
     bar: { z0: -4.7, z1: -0.7, depth: 0.55, fromWall: 1.1, height: 1.05, topThickness: 0.05, topOverhang: 0.05 },
     pendants: { count: 5, zFirst: -1.1, step: -0.8, y: 2.05, shadeRadius: 0.2, shadeHeight: 0.14 },
   },
+  kitchen: {
+    ceilingHeight: 2.95,
+    wall: 0.2,
+    eastWall: 0.1,
+    liner: 0.03,
+    corridorLength: 4.8,
+    vestibuleDepth: 1.8,
+    fixtures: {
+      fridgeCounter: { u0: 0, u1: 0.7, v0: 2.9, v1: 5.9, h: 0.92 },
+      alcove: { u0: 0, u1: 1.32, v0: 0, v1: 0.5, h: 0.9 },
+      grillCart: { u0: 2.32, u1: 3.22, v0: 0.6, v1: 1.5, h: 0.85 },
+      table: { u0: 2.32, u1: 3.27, v0: 2.2, v1: 6.1, h: 0.9 },
+      passCounter: { u0: 4.94, u1: 5.64, v0: 1.22, v1: 8.12, h: 0.92 },
+      shelving: { u0: 3.17, u1: 4.47, v0: 8.92, v1: 9.42, h: 1.8 },
+      bin: { u0: 0.9, u1: 1.35, v0: 5.5, v1: 5.95, h: 0.7 },
+    },
+    window: { v: 4.7, width: 0.9, sill: 1.5, height: 0.5 },
+    fan: { v: 3.5, y: 2.45, radius: 0.2 },
+    leds: { u: 3.0, vs: [2.0, 4.6, 7.2], w: 0.6, d: 1.2 },
+    light: { intensity: 9, distance: 11 },
+    corridorLight: { intensity: 3, distance: 6 },
+  },
   pergola: { distanceFromFront: 3, height: 3.4, columnsFromAxis: 2.8 },
   gallery: { depth: 5, roofOverhang: 0.35, postInset: 0.1, postSpacing: 3, postCount: 6, postHeight: 3.3, fasciaHeight: 0.3, curtains: { skirtHeight: 0.9, rollRadius: 0.08, offset: 0.08 } },
   vegetation: {
@@ -257,7 +296,8 @@ export const BARBATOS_DIMENSIONS: BarbatosDimensions = {
     lavenderSpacing: 0.9,
     lavenderOffset: 0.9,
   },
-  tables: { rowsFromLeftWall: [2.5, 5.5, 8.5, 11.5, 14.5], fromLongWall: 2.6 },
+  // la primera fila (x = −6.5) caía sobre la barra y el entrepiso: se quita y las filas arrancan a ≥ 1,2 m de su frente
+  tables: { rowsFromLeftWall: [6, 9, 12, 14.5], fromLongWall: 2.6 },
   mannequin: { height: 1.75, radius: 0.25, fromDoorAxis: 0, z: 0.55 },
   pointLights: {
     frontAhead: 0.8,

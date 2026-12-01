@@ -280,7 +280,7 @@ describe("layout de Barbato's con medidas reales", () => {
   it("el lote ya no cuelga el muro de park", () => { expect("wall" in L0.park).toBe(false); });
   it("parque, patio, mesas y luces", () => {
     expect("trees" in L0.park).toBe(false);
-    expect(L0.tables.slice(0, 4).map((t) => [t.z, t.kind])).toEqual([[2.4, "round"], [-2.4, "rect"], [2.4, "rect"], [-2.4, "round"]]);
+    expect(L0.tables.slice(0, 4).map((t) => [t.z, t.kind])).toEqual([[2.4, "rect"], [-2.4, "round"], [2.4, "round"], [-2.4, "rect"]]);
     expect(L0.pointLights).toEqual([[expect.closeTo(-3, 4), 2.6, 5.8], [-4, 3.2, 0], [4, 3.2, 0], [expect.closeTo(7.2, 4), 0.9, 0], [0, 2.6, -7]]);
   });
   it("vegetación: plantines, álamos, formios, sauces, conífera y fotinia en coordenadas absolutas", () => {
@@ -331,7 +331,7 @@ describe("layout de Barbato's con medidas reales", () => {
     expect(L0.pointLights[0][0]).toBeLessThan(L0.frontSconces[1].x);
   });
   it("mesas", () => {
-    expect(L0.tables.map((t) => t.x)).toEqual([-6.5, -6.5, -3.5, -3.5, -0.5, -0.5, 2.5, 2.5, 5.5, 5.5]);
+    expect(L0.tables.map((t) => t.x)).toEqual([-3, -3, 0, 0, 3, 3, 5.5, 5.5]);
     expect(L0.tables.every((t) => Math.abs(Math.abs(t.z) - 2.4) < 1e-9)).toBe(true);
   });
   it("las mesas no tocan el hogar", () => {

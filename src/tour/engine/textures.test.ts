@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ALPHA_CUT, bleed, coverageMips, FOLIAGE_TEXTURE_SIZE, type MipLevel } from "./foliage-textures";
 import { acquireTextures, canvasTex, clearSharedTextures, makeTextures, releaseTextures, rng } from "./textures";
 
-const REPEAT = ["block", "carpet", "ceiling", "cement", "fluted", "grass", "gravel", "plaster", "roof", "stone", "wallLow", "wood"] as const;
+const REPEAT = ["block", "carpet", "ceiling", "cement", "fluted", "grass", "gravel", "marble", "panel", "plaster", "roof", "stone", "wallLow", "wood"] as const;
 const FOLIAGE = ["flax", "lavender", "leaves", "photiniaLeaves", "willow"] as const;
 
 // jsdom no dibuja en canvas 2D: getContext("2d") se stubbea con un Proxy de no-ops.
@@ -27,7 +27,7 @@ describe("textures", () => {
     expect(xs.every((x) => x >= 0 && x < 1)).toBe(true);
   });
 
-  it("makeTextures crea 17 texturas: 12 repetibles en sRGB con anisotropía limitada y 5 de follaje", () => {
+  it("makeTextures crea 19 texturas: 14 repetibles en sRGB con anisotropía limitada y 5 de follaje", () => {
     const t = makeTextures(4);
     expect(Object.keys(t).sort()).toEqual([...REPEAT, ...FOLIAGE].sort());
     expect(t.wood).toBe(t.ceiling);
@@ -63,7 +63,7 @@ describe("textures", () => {
     const create = vi.spyOn(document, "createElement");
     makeTextures(4, "low");
     const canvases = create.mock.calls.filter(([tag]) => tag === "canvas").length;
-    // 11 repetibles (wood comparte el canvas de ceiling) + 5 de follaje
+    // 13 repetibles (wood comparte el canvas de ceiling) + 5 de follaje
     expect(canvases).toBe(REPEAT.length - 1 + FOLIAGE.length);
   });
 

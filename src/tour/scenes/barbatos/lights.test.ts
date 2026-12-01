@@ -40,9 +40,24 @@ describe("createLights", () => {
     expect([cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far]).toEqual([-26, 26, 20, -16, 5, 140]);
   });
   it("5 point lights cálidas sin sombra en las posiciones del layout", () => {
-    const points = lights.filter((l) => l instanceof THREE.PointLight) as THREE.PointLight[];
+    const points = (lights.filter((l) => l instanceof THREE.PointLight) as THREE.PointLight[]).filter((p) => p.color.getHexString() === "ffb466");
     expect(points.map((p) => p.position.toArray())).toEqual(BARBATOS_LAYOUT.pointLights.map((p) => [...p]));
     expect(points.every((p) => p.color.getHexString() === "ffb466" && !p.castShadow)).toBe(true);
     expect(points.map((p) => [p.intensity, p.distance])).toEqual([[9, 9], [14, 16], [14, 16], [10, 8], [6, 12]]);
+  });
+});
+
+describe("luces del interior del anexo", () => {
+  it("la cocina lleva 2 puntuales blancas bajo el cielorraso y el pasillo 1, sin sombra", () => {
+    const white = lights.filter((l) => l instanceof THREE.PointLight && l.color.getHexString() === "f4f7ff") as THREE.PointLight[];
+    expect(white.map((p) => p.position.toArray())).toEqual(BARBATOS_LAYOUT.kitchen.lights.map((l) => [l.x, l.y, l.z]));
+    expect(white).toHaveLength(3);
+    expect(white.every((p) => !p.castShadow && p.position.y < BARBATOS_LAYOUT.kitchen.ceilingY)).toBe(true);
+    const k = BARBATOS_LAYOUT.kitchen;
+    for (const p of white.slice(0, 2)) {
+      expect(p.position.x).toBeGreaterThan(k.room.x0);
+      expect(p.position.z).toBeLessThan(k.room.z1);
+      expect(p.position.z).toBeGreaterThan(k.room.z0);
+    }
   });
 });

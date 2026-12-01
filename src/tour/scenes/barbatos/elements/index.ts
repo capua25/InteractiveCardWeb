@@ -2,6 +2,7 @@ import type { SceneElement } from "@/tour/types";
 import type { BarbatosLayout } from "../layout";
 import { acUnits } from "./ac-units";
 import { annex } from "./annex";
+import { annexChimney } from "./annex-chimney";
 import { annexRoof } from "./annex-roof";
 import { backWall } from "./back-wall";
 import { bar } from "./bar";
@@ -18,6 +19,8 @@ import { galleryRoof } from "./gallery-roof";
 import { garland } from "./garland";
 import { ground } from "./ground";
 import { mannequin } from "./mannequin";
+import { kitchen } from "./kitchen";
+import { kitchenCeiling } from "./kitchen-ceiling";
 import { park } from "./park";
 import { patio } from "./patio";
 import { pergola } from "./pergola";
@@ -46,7 +49,10 @@ export const ELEMENTS: readonly SceneElement<BarbatosLayout>[] = [
   trusses,
   roof,
   annex,
+  kitchen,
+  kitchenCeiling,
   annexRoof,
+  annexChimney,
   pergola,
   gallery,
   galleryRoof,

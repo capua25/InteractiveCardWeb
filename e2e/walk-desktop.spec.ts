@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openTour, readPose } from "./helpers";
 
 // Corre solo en el proyecto `desktop-chrome` (mouse y teclado, sin pantalla táctil).
@@ -37,4 +37,60 @@ test("WASD mueve y arrastrar con el mouse gira", async ({ page }) => {
   await expect(dialog.locator("canvas")).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Caminar" })).toHaveAttribute("aria-pressed", "false");
   await expect(dialog.locator("canvas")).not.toHaveAttribute("data-walk-pose");
+});
+
+// Camina con WASD y arrastre del mouse hasta (x, z): gira hacia el punto (adelante = (−sin yaw, −cos yaw)) y avanza.
+async function walkTo(page: Page, canvas: Locator, x: number, z: number) {
+  const box = (await canvas.boundingBox())!;
+  const c = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const DRAG_LOOK = 0.005; // rad por píxel
+  for (let leg = 0; leg < 6; leg += 1) {
+    const p = (await readPose(canvas))!;
+    if (Math.hypot(x - p.x, z - p.z) < 0.25) return;
+    const target = Math.atan2(-(x - p.x), -(z - p.z));
+    for (let k = 0; k < 6; k += 1) {
+      const yaw = (await readPose(canvas))!.yaw;
+      const d = Math.atan2(Math.sin(target - yaw), Math.cos(target - yaw));
+      if (Math.abs(d) < 0.03) break;
+      const dx = Math.max(-380, Math.min(380, -d / DRAG_LOOK));
+      await page.mouse.move(c.x, c.y);
+      await page.mouse.down();
+      await page.mouse.move(c.x + dx, c.y, { steps: 6 });
+      await page.mouse.up();
+    }
+    await page.keyboard.down("KeyW");
+    await expect.poll(async () => {
+      const q = (await readPose(canvas))!;
+      return Math.hypot(x - q.x, z - q.z);
+    }, { timeout: 15_000, intervals: [100] }).toBeLessThan(0.25).catch(() => undefined);
+    await page.keyboard.up("KeyW");
+  }
+}
+
+test("se entra a la cocina por la puerta de madera detrás de la barra y se camina el pasillo hasta su puerta cerrada", async ({ page }) => {
+  test.setTimeout(180_000);
+  const dialog = await openTour(page, "click");
+  const canvas = dialog.locator("canvas");
+  await dialog.getByRole("button", { name: "Vaciar" }).click(); // sin mesas el recorrido hasta la barra es directo
+  await dialog.getByRole("button", { name: "Caminar" }).click();
+  await expect(canvas).toHaveAttribute("data-walk-pose", /.+/);
+
+  // salón → detrás de la barra (por su extremo +z) → puerta de la cocina (z ≈ −1,3) → cocina
+  for (const [x, z] of [[-3, 3], [-4.8, 0], [-7, -0.1], [-8.1, -0.1], [-8.2, -1.3], [-10.3, -1.55], [-10.8, -2.6], [-13.3, -5]] as const) await walkTo(page, canvas, x, z);
+  const inKitchen = (await readPose(canvas))!;
+  expect(inKitchen.x).toBeLessThan(-12);
+  expect(inKitchen.z).toBeLessThan(-3);
+
+  // de vuelta al salón y por el hueco del pasillo (z ≈ 0,05) hasta la puerta cerrada del fondo (x ≈ −13,8)
+  for (const [x, z] of [[-10.8, -2.6], [-10, -1.4], [-8.2, -1], [-8.2, 0.1], [-9.6, 0.05], [-13.2, 0.05]] as const) await walkTo(page, canvas, x, z);
+  const inCorridor = (await readPose(canvas))!;
+  expect(inCorridor.x).toBeLessThan(-12.5);
+  expect(inCorridor.x).toBeGreaterThan(-13.8); // la puerta cierra el paso
+  expect(Math.abs(inCorridor.z - 0.05)).toBeLessThan(0.6);
+
+  // seguir empujando hacia −x no atraviesa la puerta ni entra a los sanitarios
+  await page.keyboard.down("KeyW");
+  await page.waitForTimeout(1200);
+  await page.keyboard.up("KeyW");
+  expect((await readPose(canvas))!.x).toBeGreaterThan(-13.8);
 });

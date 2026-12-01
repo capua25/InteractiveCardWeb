@@ -46,7 +46,7 @@ export function canvasTex(
 
 export const TEXTURE_KEYS = [
   "stone", "ceiling", "wood", "roof", "gravel",
-  "plaster", "wallLow", "cement", "grass", "carpet", "block", "fluted",
+  "plaster", "wallLow", "cement", "grass", "carpet", "block", "fluted", "marble", "panel",
   "leaves", "photiniaLeaves", "willow", "lavender", "flax",
 ] as const;
 export type TextureKey = (typeof TEXTURE_KEYS)[number];
@@ -205,8 +205,58 @@ export function makeTextures(maxAnisotropy: number, detail: GeometryDetail = "hi
     }
   });
 
+  // Mármol blanco con vetas grises suaves (revestimiento de la cocina, foto 10): tile de 2,8 m (UNIT.marble). Las vetas
+  // se dibujan con desplazamientos de ±s para que el tile cierre sin costura.
+  const marble = tex(256, (g, s) => {
+    const R = rng(41);
+    g.fillStyle = "#f4f4f2";
+    g.fillRect(0, 0, s, s);
+    noise(g, s, 1500, 3, ["#e9eaea", "#fbfbfa"], 0.3);
+    // vetas largas en diagonal (como el porcelanato de la foto): trazos suaves, cada tanto una rama fina
+    const vein = (width: number, alpha: number, steps: number, heading: number) => {
+      let x = R() * s, y = R() * s;
+      let a = heading + (R() - 0.5) * 0.5;
+      const pts: [number, number][] = [[x, y]];
+      for (let i = 0; i < steps; i++) {
+        a += (R() - 0.5) * 0.5;
+        const step = 18 + R() * 22;
+        x += Math.cos(a) * step;
+        y += Math.sin(a) * step;
+        pts.push([x, y]);
+      }
+      g.strokeStyle = `rgba(150,155,160,${alpha})`;
+      g.lineWidth = width;
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      for (const dx of [-s, 0, s]) for (const dy of [-s, 0, s]) {
+        g.beginPath();
+        g.moveTo(pts[0][0] + dx, pts[0][1] + dy);
+        for (const [px, py] of pts.slice(1)) g.lineTo(px + dx, py + dy);
+        g.stroke();
+      }
+    };
+    g.filter = "blur(0.8px)";
+    for (let i = 0; i < 4; i++) vein(2.2 + R() * 1.4, 0.5 + R() * 0.2, 12, 0.9);
+    for (let i = 0; i < 5; i++) vein(1 + R() * 0.6, 0.3 + R() * 0.15, 9, 0.9 + (R() - 0.5) * 1.2);
+    g.filter = "none";
+  });
+
+  // Cielorraso de paneles blancos (cocina y pasillo): tablas verticales de 0,3 m en el tile de 2,4 m (UNIT.panel).
+  const panel = tex(256, (g, s) => {
+    g.fillStyle = "#efeee9";
+    g.fillRect(0, 0, s, s);
+    noise(g, s, 2500, 2, ["#fff", "#d8d6cf"], 0.12);
+    const pw = s / 8;
+    for (let i = 0; i < 8; i++) {
+      g.fillStyle = "rgba(150,148,140,.55)";
+      g.fillRect(i * pw, 0, 2, s);
+      g.fillStyle = "rgba(255,255,255,.5)";
+      g.fillRect(i * pw + 2, 0, 1, s);
+    }
+  });
+
   return {
-    stone, ceiling, wood: ceiling, roof, gravel, plaster, wallLow, cement, grass, carpet, block, fluted,
+    stone, ceiling, wood: ceiling, roof, gravel, plaster, wallLow, cement, grass, carpet, block, fluted, marble, panel,
     ...makeFoliageTextures(detail, maxAnisotropy),
   };
 }

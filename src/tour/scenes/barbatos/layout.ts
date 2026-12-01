@@ -26,6 +26,32 @@ export type SouthLayout = {
   pendants: { x: number; y: number; zs: number[]; shadeRadius: number; shadeHeight: number };
 };
 
+export type Box3D = { x0: number; x1: number; z0: number; z1: number; y0: number; y1: number };
+type Rect = { x0: number; x1: number; z0: number; z1: number };
+export const KITCHEN_FIXTURES = ["fridgeCounter", "alcove", "grillCart", "table", "passCounter", "shelving", "bin"] as const;
+
+// Planta del interior del anexo: la cocina (de z = zBack hasta el tabique del pasillo), el pasillo de sanitarios que
+// continúa el hueco del hastial hasta una puerta cerrada, el vestíbulo detrás de la ventana de 6 paños y la puerta
+// vidriada, y los sanitarios (sin modelar por dentro, solo macizo). x crece hacia el salón, z hacia el frente.
+export type KitchenLayout = {
+  ceilingY: number;
+  liner: number;
+  room: Rect; // piso de la cocina, entre las caras terminadas
+  corridor: Rect & { doorX: number }; // doorX = cara de la puerta cerrada del fondo
+  vestibule: Rect;
+  walls: { west: Box3D; rear: Box3D; front: Box3D; eastRear: Box3D };
+  partitions: { kitchen: Box3D; corridorSide: Box3D; vestibule: Box3D; restroomSplit: Box3D };
+  corridorDoor: Box3D;
+  blocked: Rect[]; // lo que no se camina: sanitarios, vestíbulo y el fondo detrás de la puerta del pasillo
+  fixtures: Record<(typeof KITCHEN_FIXTURES)[number], Box3D>;
+  window: ZSpan & { x: number; y0: number; y1: number };
+  fan: { x: number; y: number; z: number; radius: number };
+  leds: { x: number; z: number; w: number; d: number }[];
+  // luces puntuales blancas (sin sombra) del interior: sin ellas el cielorraso y las paredes blancas quedan pardos bajo
+  // la hemisférica cálida del salón
+  lights: { x: number; y: number; z: number; intensity: number; distance: number }[];
+};
+
 export type BarbatosLayout = {
   hall: {
     hx: number;
@@ -44,6 +70,7 @@ export type BarbatosLayout = {
   backSconceY: number;
   gableWindows: { z: number; width: number; height: number; sill: number }[];
   south: SouthLayout;
+  kitchen: KitchenLayout;
   plinth: { height: number; thickness: number; front: Segment[]; back: Segment[] };
   trussesX: number[];
   roof: { gableOverhang: number; eaveOverhang: number };
@@ -399,6 +426,62 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
     rearPlinth: an.rearPlinthRatio * annexHeight,
   };
 
+  // Interior del anexo: de los muros de piedra hacia adentro; los tabiques salen del hueco del pasillo del hastial.
+  const kd = d.kitchen;
+  const aX0 = annexX - an.width / 2, aX1 = annexX + an.width / 2;
+  const kc = south.corridor;
+  const box3 = (x0: number, x1: number, z0: number, z1: number, y1: number, y0 = 0): Box3D => ({ x0, x1, z0, z1, y0, y1 });
+  const room: Rect = {
+    x0: aX0 + kd.wall + kd.liner,
+    x1: aX1 - kd.eastWall - kd.liner,
+    z0: annex.zBack + kd.wall + kd.liner,
+    z1: kc.z0 - kd.wall,
+  };
+  const doorX = aX1 - kd.corridorLength;
+  const corridor = { x0: doorX, x1: aX1, z0: kc.z0, z1: kc.z1, doorX };
+  const vestibule: Rect = { x0: aX1 - kd.vestibuleDepth, x1: aX1, z0: kc.z1 + kd.wall, z1: annex.zFront - kd.wall };
+  const innerX0 = aX0 + kd.wall;
+  const splitZ = (vestibule.z0 + vestibule.z1) / 2;
+  const fixtures = Object.fromEntries(
+    KITCHEN_FIXTURES.map((k) => {
+      const f = kd.fixtures[k];
+      return [k, box3(room.x0 + f.u0, room.x0 + f.u1, room.z0 + f.v0, room.z0 + f.v1, f.h)];
+    }),
+  ) as KitchenLayout["fixtures"];
+  const kitchen: KitchenLayout = {
+    ceilingY: kd.ceilingHeight,
+    liner: kd.liner,
+    room,
+    corridor,
+    vestibule,
+    walls: {
+      west: box3(aX0, aX0 + kd.wall, annex.zBack, annex.zFront, annex.height),
+      rear: box3(aX0, aX1, annex.zBack, annex.zBack + kd.wall, annex.height),
+      front: box3(aX0, aX1, annex.zFront - kd.wall, annex.zFront, annex.height),
+      eastRear: box3(aX1 - kd.eastWall, aX1, annex.zBack, -hz, annex.height),
+    },
+    partitions: {
+      kitchen: box3(innerX0, aX1, room.z1, kc.z0, kd.ceilingHeight),
+      corridorSide: box3(innerX0, aX1, kc.z1, vestibule.z0, kd.ceilingHeight),
+      vestibule: box3(vestibule.x0 - kd.wall, vestibule.x0, vestibule.z0, vestibule.z1, kd.ceilingHeight),
+      restroomSplit: box3(innerX0, vestibule.x0 - kd.wall, splitZ - 0.05, splitZ + 0.05, kd.ceilingHeight),
+    },
+    corridorDoor: box3(doorX - 0.05, doorX, kc.z0 + 0.05, kc.z1 - 0.05, 2.05),
+    blocked: [
+      { x0: innerX0, x1: vestibule.x0 - kd.wall, z0: vestibule.z0, z1: vestibule.z1 }, // sanitarios
+      { x0: vestibule.x0 - kd.wall, x1: vestibule.x1, z0: vestibule.z0, z1: vestibule.z1 }, // tabique y vestíbulo
+      { x0: innerX0, x1: doorX, z0: kc.z0, z1: kc.z1 }, // detrás de la puerta del pasillo
+    ],
+    fixtures,
+    window: { x: aX0 + kd.wall / 2, z0: room.z0 + kd.window.v - kd.window.width / 2, z1: room.z0 + kd.window.v + kd.window.width / 2, y0: kd.window.sill, y1: kd.window.sill + kd.window.height },
+    fan: { x: room.x0, y: kd.fan.y, z: room.z0 + kd.fan.v, radius: kd.fan.radius },
+    leds: kd.leds.vs.map((v) => ({ x: room.x0 + kd.leds.u, z: room.z0 + v, w: kd.leds.w, d: kd.leds.d })),
+    lights: [
+      ...kd.leds.vs.slice(0, 2).map((v, i) => ({ x: room.x0 + kd.leds.u, y: kd.ceilingHeight - 0.4, z: room.z0 + (i === 0 ? v + 0.6 : kd.leds.vs[2] - 0.6), ...kd.light })),
+      { x: (corridor.x0 + corridor.x1) / 2, y: kd.ceilingHeight - 0.4, z: (kc.z0 + kc.z1) / 2, ...kd.corridorLight },
+    ],
+  };
+
   // Pérgola desde el frente.
   const pergola = {
     z: hz + d.pergola.distanceFromFront,
@@ -527,8 +610,9 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
   d.tables.rowsFromLeftWall.forEach((off, i) => {
     const x = -hx + off;
     const zOff = hz - d.tables.fromLongWall;
-    tables.push({ x, z: zOff, kind: i % 2 === 0 ? "round" : "rect" });
-    tables.push({ x, z: -zOff, kind: (i + 1) % 2 === 0 ? "round" : "rect" });
+    // la primera fila queda sobre el eje de la puerta: ahí, al frente, una mesa rectangular (la redonda taparía la entrada)
+    tables.push({ x, z: zOff, kind: i % 2 === 0 ? "rect" : "round" });
+    tables.push({ x, z: -zOff, kind: i % 2 === 0 ? "round" : "rect" });
   });
 
   const pl = d.pointLights;
@@ -556,6 +640,7 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
     backSconceY: bw.sconceHeight,
     gableWindows,
     south,
+    kitchen,
     plinth,
     trussesX,
     roof: { ...d.roof },

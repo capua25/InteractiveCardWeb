@@ -7,7 +7,7 @@ export type MaterialKey =
   | "hearth" | "sconce" | "bulb" | "fire" | "glass"
   | "greyStucco" | "frameGray" | "frostedGlass" | "nylon" | "canvas" | "sand" | "woodDark" | "gabion"
   | "leaves" | "willow" | "photinia" | "phormium" | "lavender" | "acWhite" | "mannequin"
-  | "block" | "fluted" | "mannequinSkin" | "mannequinHair" | "mannequinPants" | "mannequinShoes";
+  | "block" | "fluted" | "marble" | "panelWhite" | "led" | "steel" | "greenWall" | "mannequinSkin" | "mannequinHair" | "mannequinPants" | "mannequinShoes";
 
 // Follaje en tarjetas: recorte por alphaTest (sin blending, escribe profundidad, sombra recortada por el mismo
 // alphaTest en el depth material automático de three). Corte duro, sin alpha-to-coverage: el MSAA del renderer
@@ -40,7 +40,7 @@ export function foliageShader(shader: { fragmentShader: string }) {
 
 export const UNIT: Partial<Record<MaterialKey, number>> = {
   plaster: 3, stone: 1.6, ceiling: 2.4, wood: 1.2, roof: 2,
-  gravel: 2.5, cement: 3, grass: 5, carpet: 2, wallLow: 3.2, block: 0.8, fluted: 0.56,
+  gravel: 2.5, cement: 3, grass: 5, carpet: 2, wallLow: 3.2, block: 0.8, fluted: 0.56, marble: 2.8, panelWhite: 2.4,
 };
 
 // Multiplicador lineal por canal sobre la textura (puede pasar de 1): compensa la luz cálida del atardecer,
@@ -73,7 +73,15 @@ export function createMaterials(
     // interior del salón: bloque de hormigón gris verdoso (fotos del hastial sur); tinte azul para compensar la luz cálida
     block: { map: T.block, color: tint(0.72, 1.0, 2.3), roughness: 0.95 },
     // listones negros acanalados (barra, columna, paño del hastial sur)
-    fluted: { map: T.fluted, color: tint(1.4, 1.5, 2.2), roughness: 0.55, metalness: 0.15 },
+    // (oscurecido: bajo la luz cálida el tinte anterior los viraba a marrón; en las fotos son casi negros)
+    fluted: { map: T.fluted, color: tint(0.5, 0.56, 0.95), roughness: 0.6, metalness: 0.05 },
+    // cocina del anexo (fotos 03, 09 y 10): mármol blanco veteado, cielorraso de paneles, luminarias LED, acero
+    // inoxidable y el verde grisáceo del pasillo; tintes azulados para compensar la luz cálida del salón
+    marble: { map: T.marble, color: tint(0.9, 1.0, 1.25), roughness: 0.3, envMap, envMapIntensity: 0.25 },
+    panelWhite: { map: T.panel, color: tint(0.9, 1.0, 1.25), roughness: 0.85 },
+    led: { color: "#ffffff", emissive: "#f2f6ff", emissiveIntensity: 2.4 },
+    steel: { color: "#aab4c4", roughness: 0.38, metalness: 0.65, envMap, envMapIntensity: 0.5 },
+    greenWall: { color: "#7b948d", roughness: 0.95 },
     hearth: { color: "#141110", roughness: 1 },
     sconce: { color: "#fff1cc", emissive: "#ffcf80", emissiveIntensity: 3 },
     bulb: { color: "#fff3c4", emissive: "#ffd070", emissiveIntensity: 4 },

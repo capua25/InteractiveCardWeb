@@ -97,23 +97,24 @@ describe("caminar en Barbato's", () => {
   });
 
   it("el hastial −x frena en su cara interior", () => {
-    let p: P2 = { x: -7, z: 0 };
+    let p: P2 = { x: -7, z: 2 }; // lejos de la puerta de la cocina y del pasillo, que sí se cruzan
     for (let i = 0; i < 60; i++) p = stepWalk(p, { x: -0.05, z: 0 }, world);
     expect(p.x).toBeGreaterThanOrEqual(-(hx - T) + W.radius - 1e-6);
   });
 
   it("no hay rendija entre los hastiales, el anexo y los muros largos", () => {
-    // ninguna celda alcanzable dentro del espesor de los hastiales (todo su largo) ni de los muros largos en el último
-    // metro antes de cada esquina (ahí no hay puerta ni ventanal)
+    // ninguna celda alcanzable dentro del espesor de los hastiales (todo su largo, salvo la puerta de la cocina y el hueco
+    // del pasillo del hastial sur) ni de los muros largos en el último metro antes de cada esquina
+    const gaps = [L.south.kitchenDoor, L.south.corridor];
     const inWalls = fromSpawn.cells.filter((c) => {
       const ax = Math.abs(c.x), az = Math.abs(c.z);
+      if (c.x < 0 && gaps.some((g) => c.z > g.z0 && c.z < g.z1)) return false;
       return ax < hx && az < hz && (ax > hx - T || (az > hz - T && ax > hx - 1));
     });
     expect(inWalls).toEqual([]);
   });
 
-  it("el anexo no es transitable", () => {
-    expect(fromSpawn.has({ x: -12, z: -2 })).toBe(false);
+  it("el anexo: la cocina y el pasillo se recorren (ver bloque de la cocina); el resto sigue cerrado", () => {
     expect(fromSpawn.has({ x: -12, z: 4 })).toBe(false);
   });
 
@@ -272,8 +273,79 @@ describe("hastial sur: barra, columna y entrepiso", () => {
     expect(reachable(emptyHall, W.spawn).has(kitchenDoorFront)).toBe(true);
   });
 
-  it("el hall sigue cerrado hacia el anexo: la cocina todavía no es transitable", () => {
-    expect(free(-12, -2)).toBe(false);
-    expect(free(-12, 4)).toBe(false);
+  it("las filas de mesas dejan un pasillo de ≥ 1.2 m hasta la huella del entrepiso y la barra", () => {
+    const f = S.entrepiso;
+    const gap = (c: Collider2D) => {
+      if (c.kind === "circle") {
+        const dx = Math.max(f.x0 - c.x, 0, c.x - f.x1);
+        const dz = Math.max(f.z0 - c.z, 0, c.z - f.z1);
+        return Math.hypot(dx, dz) - c.r;
+      }
+      const dx = Math.max(f.x0 - c.x1, 0, c.x0 - f.x1);
+      const dz = Math.max(f.z0 - c1(c), 0, c.z0 - f.z1);
+      return Math.hypot(dx, dz);
+    };
+    const c1 = (c: Collider2D) => (c.kind === "box" ? c.z1 : 0);
+    expect(W.furnitureColliders.length).toBeGreaterThan(0);
+    for (const c of W.furnitureColliders) expect(gap(c)).toBeGreaterThanOrEqual(1.2 - 1e-9);
+  });
+});
+
+describe("la cocina y el pasillo del anexo (S3)", () => {
+  const K = L.kitchen;
+  const doorZ = (S0: typeof L.south) => (S0.kitchenDoor.z0 + S0.kitchenDoor.z1) / 2;
+  const mid = (a: number, b: number) => (a + b) / 2;
+  const kitchenPoints = [
+    { name: "just inside the door", p: { x: -9.6, z: doorZ(L.south) } },
+    { name: "aisle by the fridges", p: { x: mid(K.fixtures.fridgeCounter.x1, K.fixtures.table.x0), z: -6.3 } },
+    { name: "aisle by the pass counter", p: { x: mid(K.fixtures.table.x1, K.fixtures.passCounter.x0), z: -6.3 } },
+    { name: "behind the table end", p: { x: mid(K.fixtures.table.x0, K.fixtures.table.x1), z: K.fixtures.table.z0 - 0.4 } },
+    { name: "near the grill alcove", p: { x: -12.0, z: -9.75 } },
+    { name: "past the shelving", p: { x: -10.0, z: -1.5 } },
+  ];
+  const corridorMid = mid(L.south.corridor.z0, L.south.corridor.z1);
+
+  for (const [label, w, from] of [
+    ["amoblado", world, W.spawn],
+    ["vacío", emptyHall, W.spawn],
+  ] as const) {
+    it(`(${label}) se llega a la cocina desde el spawn, pasando detrás de la barra y por la puerta de madera`, () => {
+      const r = reachable(w, from);
+      for (const k of kitchenPoints) expect(r.has(k.p), k.name).toBe(true);
+      expect(r.has({ x: -5, z: -4 })).toBe(true); // el salón sigue conectado
+    });
+
+    it(`(${label}) el pasillo de sanitarios se recorre hasta la puerta cerrada del fondo`, () => {
+      const r = reachable(w, from);
+      expect(r.has({ x: -9.5, z: corridorMid })).toBe(true);
+      expect(r.has({ x: K.corridor.doorX + 0.6, z: corridorMid })).toBe(true);
+      expect(r.has({ x: K.corridor.doorX - 0.4, z: corridorMid })).toBe(false); // la puerta cierra
+    });
+
+    it(`(${label}) los sanitarios y el vestíbulo no son transitables`, () => {
+      const r = reachable(w, from);
+      for (const p of [
+        { x: -10.0, z: 2.6 }, // vestíbulo detrás de la ventana de 6 paños
+        { x: -10.0, z: 4.2 }, // detrás de la puerta vidriada
+        { x: -13.0, z: 2.0 },
+        { x: -13.0, z: 4.0 },
+        { x: K.corridor.doorX - 0.5, z: corridorMid },
+      ]) expect(r.has(p), `(${p.x}, ${p.z})`).toBe(false);
+    });
+  }
+
+  it("el mobiliario de la cocina bloquea: heladeras, mesa larga, parrilla, mesada pasaplatos y estantería", () => {
+    const c = K.fixtures;
+    for (const f of [c.fridgeCounter, c.table, c.grillCart, c.passCounter, c.shelving, c.alcove, c.bin]) {
+      expect(isFree({ x: mid(f.x0, f.x1), z: mid(f.z0, f.z1) }, emptyHall)).toBe(false);
+    }
+  });
+
+  it("la hoja abierta de la puerta no estrecha el paso por debajo de un visitante", () => {
+    const p = { x: -9.6, z: doorZ(L.south) };
+    expect(isFree(p, emptyHall)).toBe(true);
+    let q: P2 = { x: -7.9, z: p.z };
+    for (let i = 0; i < 80; i++) q = stepWalk(q, { x: -0.05, z: 0 }, emptyHall);
+    expect(q.x).toBeLessThan(-10.5); // cruzó el hastial a pie
   });
 });
