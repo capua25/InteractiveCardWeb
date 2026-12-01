@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import { AnimatePresence } from "motion/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Envelope } from "@/components/envelope/Envelope";
@@ -58,5 +59,42 @@ describe("Envelope", () => {
     await frames();
     expect(screen.getByTestId("envelope-body").style.transform).toBe("");
     expect(screen.getByText("tocá para abrir").style.opacity).toBe("");
+  });
+
+  describe("transición carta → página", () => {
+    function renderPresence() {
+      const ui = (show: boolean) => (
+        <AnimatePresence>{show ? <Envelope key="e" venueName="Salón X" onOpen={() => {}} /> : null}</AnimatePresence>
+      );
+      const view = render(ui(true));
+      return { close: () => view.rerender(ui(false)) };
+    }
+
+    it("al abrir, la carta pasa a pantalla completa y el overlay se desmonta al terminar", async () => {
+      const { close } = renderPresence();
+      const overlay = screen.getByTestId("envelope-overlay");
+      expect(overlay).toHaveAttribute("data-phase", "idle");
+      close();
+      await waitFor(() => expect(screen.getByTestId("envelope-overlay")).toHaveAttribute("data-phase", "expanding"), {
+        timeout: 4000,
+      });
+      // La carta queda por encima del frente y la solapa mientras crece.
+      expect(screen.getByTestId("envelope-letter").className).toContain("z-20");
+      await waitFor(() => expect(screen.queryByTestId("envelope-overlay")).not.toBeInTheDocument(), {
+        timeout: 5000,
+      });
+      expect(screen.queryByRole("button", { name: /Abrir la invitación/ })).not.toBeInTheDocument();
+    }, 10_000);
+
+    it("con reduced motion hace solo un fundido corto, sin fase de pantalla completa", async () => {
+      reduced.value = true;
+      const { close } = renderPresence();
+      close();
+      await waitFor(() => expect(screen.getByTestId("envelope-overlay")).toHaveAttribute("data-phase", "fading"));
+      expect(screen.getByTestId("envelope-overlay").getAttribute("data-phase")).not.toBe("expanding");
+      await waitFor(() => expect(screen.queryByTestId("envelope-overlay")).not.toBeInTheDocument(), {
+        timeout: 2000,
+      });
+    });
   });
 });
