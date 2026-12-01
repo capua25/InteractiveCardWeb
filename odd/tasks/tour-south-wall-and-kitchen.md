@@ -28,8 +28,8 @@ Model facts: x along the hall (hall 18 × 10, walls 3.5 high, 0.3 thick, origin 
 
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
-| T1 | S1, S2, S4 | delegated (personal rule: plans run with subagents) | done (implemented + verified, uncommitted) | |
-| T2 | S3 | delegated (depends on T1's gable openings; runs after T1) | done (implemented + verified, uncommitted) | |
+| T1 | S1, S2, S4 | delegated (personal rule: plans run with subagents) | done | a01d843 |
+| T2 | S3 | delegated (depends on T1's gable openings; runs after T1) | done | 34b18f9 |
 
 ## Log
 
