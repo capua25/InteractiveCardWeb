@@ -17,7 +17,7 @@ export const venues: Venue[] = [
     },
     envelope: true,
     whatsapp: {
-      phone: "+598 99 000 002", // PLACEHOLDER
+      phone: "+598 99 767 266",
       message: "¡Hola! Vi la tarjeta de Barbato's y quiero consultar por un evento (PLACEHOLDER)",
     },
     hero: { image: "/venues/barbatos/hero.jpg" },
@@ -42,7 +42,7 @@ export const venues: Venue[] = [
       { src: "/venues/barbatos/gallery-5.jpg", alt: "Frente del salón de noche" },
     ],
     location: {
-      address: "Dirección a confirmar, Uruguay (PLACEHOLDER)",
+      address: "Barrio San Francisco, Carmelo",
       mapsUrl:
         "https://www.google.com/maps/place/SAL%C3%93N+BARBATO%E2%80%99S/@-33.9793061,-58.300947,17z/data=!4m6!3m5!1s0x95a4b59251196f37:0x9618ce21ac67bd7f!8m2!3d-33.9793061!4d-58.300947",
       embedUrl: "https://www.google.com/maps?q=-33.9793061,-58.300947&z=16&output=embed",

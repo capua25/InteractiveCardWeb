@@ -18,13 +18,16 @@ describe("contenido de Barbato's", () => {
 
   it("los textos de Barbato's quedan marcados como placeholder", () => {
     const b = getVenueBySlug("barbatos")!;
-    for (const text of [b.tagline, b.about!, b.whatsapp.message, b.location!.address, b.seo.title, b.seo.description]) {
+    for (const text of [b.tagline, b.about!, b.whatsapp.message, b.seo.title, b.seo.description]) {
       expect(text).toContain("(PLACEHOLDER)");
     }
   });
 
-  it("el WhatsApp placeholder usa el código de país de Uruguay (+598)", () => {
+  it("Barbato's uses the real WhatsApp number and location", () => {
     const b = getVenueBySlug("barbatos")!;
-    expect(b.whatsapp.phone.replace(/\D/g, "")).toMatch(/^598/);
+    expect(b.whatsapp.phone.replace(/\D/g, "")).toBe("59899767266");
+    expect(b.location!.address).toBe("Barrio San Francisco, Carmelo");
+    expect(b.location!.mapsUrl).toContain("-33.9793061");
+    expect(b.location!.embedUrl).toContain("-33.9793061,-58.300947");
   });
 });
