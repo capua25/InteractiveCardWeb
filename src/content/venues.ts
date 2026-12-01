@@ -43,8 +43,9 @@ export const venues: Venue[] = [
     ],
     location: {
       address: "Dirección a confirmar, Uruguay (PLACEHOLDER)",
-      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Montevideo+Uruguay",
-      embedUrl: "https://www.google.com/maps?q=Montevideo+Uruguay&output=embed",
+      mapsUrl:
+        "https://www.google.com/maps/place/SAL%C3%93N+BARBATO%E2%80%99S/@-33.9793061,-58.300947,17z/data=!4m6!3m5!1s0x95a4b59251196f37:0x9618ce21ac67bd7f!8m2!3d-33.9793061!4d-58.300947",
+      embedUrl: "https://www.google.com/maps?q=-33.9793061,-58.300947&z=16&output=embed",
     },
     tour: { scene: "barbatos" },
     seo: {
