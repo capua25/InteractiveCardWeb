@@ -79,9 +79,9 @@ describe("S2: hastial sur (−x) con aberturas reales", () => {
   it("posiciones documentadas de las aberturas (contrato para la cocina)", () => {
     expect(S.corridor).toMatchObject({ z0: -0.5, z1: 0.6, height: 2.2 });
     expect(S.kitchenDoor).toMatchObject({ z0: -1.8, z1: -0.85, height: 2.05 });
-    expect(S.passWindows).toHaveLength(2);
+    // photos 06-08 show ONE frosted pass-through window behind the bar (the second one was an invention)
+    expect(S.passWindows).toHaveLength(1);
     expect(S.passWindows[0]).toMatchObject({ z0: -3.4, z1: -2.45, sill: 1.05, height: 1.35 });
-    expect(S.passWindows[1]).toMatchObject({ z0: -4.5, z1: -3.55, sill: 1.05, height: 1.35 });
     expect(S.paneWindow).toMatchObject({ z0: 1.5, z1: 2.8, sill: 1.0, height: 1.5 });
     expect(S.glazedDoor).toMatchObject({ z0: 3.75, z1: 4.65, height: 2.1 });
   });
@@ -102,12 +102,11 @@ describe("S2: hastial sur (−x) con aberturas reales", () => {
       { name: "pasillo", z: (S.corridor.z0 + S.corridor.z1) / 2, y: S.corridor.height / 2 },
       { name: "puerta cocina", z: (S.kitchenDoor.z0 + S.kitchenDoor.z1) / 2, y: S.kitchenDoor.height / 2 },
       { name: "ventana 1", z: (S.passWindows[0].z0 + S.passWindows[0].z1) / 2, y: S.passWindows[0].sill + S.passWindows[0].height / 2 },
-      { name: "ventana 2", z: (S.passWindows[1].z0 + S.passWindows[1].z1) / 2, y: S.passWindows[1].sill + S.passWindows[1].height / 2 },
       { name: "ventana 6 paños", z: (S.paneWindow.z0 + S.paneWindow.z1) / 2, y: S.paneWindow.sill + S.paneWindow.height / 2 },
       { name: "puerta vidriada", z: (S.glazedDoor.z0 + S.glazedDoor.z1) / 2, y: S.glazedDoor.height / 2 },
     ];
     for (const h of holes) expect(blockedWest(g, h.y, h.z), h.name).toBe(false);
-    // macizo: sobre el dintel del pasillo, entre las dos ventanas y bajo el alféizar
+    // macizo: sobre el dintel del pasillo, junto a la ventana (sin segunda ventana) y bajo el alféizar
     expect(blockedWest(g, 3.0, 0)).toBe(true);
     expect(blockedWest(g, 1.7, -3.5 + 0.05)).toBe(true);
     expect(blockedWest(g, 0.4, -2.9)).toBe(true);

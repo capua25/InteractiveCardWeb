@@ -754,8 +754,8 @@ describe("ELEMENTS de Barbato's", () => {
       expect(all.some((m) => m.material === ctx.materials("frameGray"))).toBe(true);
     });
 
-    it("el fondo del anexo es revoque gris", () => {
-      const plate = meshes("annex").filter((m) => m.material === ctx.materials("greyStucco"));
+    it("el fondo del anexo es revoque claro", () => {
+      const plate = meshes("annex").filter((m) => m.material === ctx.materials("annexStucco"));
       expect(plate.length).toBeGreaterThan(0);
       expect(plate.some((m) => Math.abs(m.position.z - a.zBack) < 0.05)).toBe(true);
     });

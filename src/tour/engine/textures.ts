@@ -224,7 +224,7 @@ export function makeTextures(maxAnisotropy: number, detail: GeometryDetail = "hi
         y += Math.sin(a) * step;
         pts.push([x, y]);
       }
-      g.strokeStyle = `rgba(150,155,160,${alpha})`;
+      g.strokeStyle = `rgba(140,142,145,${alpha})`;
       g.lineWidth = width;
       g.lineCap = "round";
       g.lineJoin = "round";
@@ -248,7 +248,7 @@ export function makeTextures(maxAnisotropy: number, detail: GeometryDetail = "hi
     noise(g, s, 2500, 2, ["#fff", "#d8d6cf"], 0.12);
     const pw = s / 8;
     for (let i = 0; i < 8; i++) {
-      g.fillStyle = "rgba(150,148,140,.55)";
+      g.fillStyle = "rgba(150,148,140,.32)";
       g.fillRect(i * pw, 0, 2, s);
       g.fillStyle = "rgba(255,255,255,.5)";
       g.fillRect(i * pw + 2, 0, 1, s);

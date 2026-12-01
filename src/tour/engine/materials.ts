@@ -5,7 +5,7 @@ export type MaterialKey =
   | "plaster" | "stone" | "roof" | "metal" | "cement" | "gravel" | "grass"
   | "ceiling" | "wood" | "carpet" | "chair" | "trunk" | "wallLow"
   | "hearth" | "sconce" | "bulb" | "fire" | "glass"
-  | "greyStucco" | "frameGray" | "frostedGlass" | "nylon" | "canvas" | "sand" | "woodDark" | "gabion"
+  | "greyStucco" | "annexStucco" | "frameGray" | "frostedGlass" | "nylon" | "canvas" | "sand" | "woodDark" | "gabion"
   | "leaves" | "willow" | "photinia" | "phormium" | "lavender" | "acWhite" | "mannequin"
   | "block" | "fluted" | "marble" | "panelWhite" | "led" | "steel" | "greenWall" | "mannequinSkin" | "mannequinHair" | "mannequinPants" | "mannequinShoes";
 
@@ -61,7 +61,7 @@ export function createMaterials(
     stone: { map: T.stone, color: tint(0.85, 1.12, 1.5), roughness: 0.9 },
     roof: { map: T.roof, roughness: 0.5, metalness: 0.2, color: palette.roof, envMap, envMapIntensity: 0.25 },
     metal: { color: "#1b1c1e", roughness: 0.5, metalness: 0.6, envMap, envMapIntensity: 0.4 },
-    cement: { map: T.cement, roughness: 0.9 },
+    cement: { map: T.cement, color: tint(0.85, 0.97, 1.3), roughness: 0.9 },
     gravel: { map: T.gravel, color: tint(0.7, 0.9, 1.15), roughness: 1 },
     grass: { map: T.grass, color: tint(0.84, 0.83, 1.33), roughness: 1 },
     ceiling: { map: T.ceiling, roughness: 0.8 },
@@ -71,14 +71,14 @@ export function createMaterials(
     trunk: { color: "#7a7672", roughness: 1 }, // corteza gris: la luz cálida la lleva a gris pardo
     wallLow: { map: T.wallLow, color: tint(2, 3, 5), roughness: 1 },
     // interior del salón: bloque de hormigón gris verdoso (fotos del hastial sur); tinte azul para compensar la luz cálida
-    block: { map: T.block, color: tint(0.72, 1.0, 2.3), roughness: 0.95 },
+    block: { map: T.block, color: tint(0.62, 1.0, 2.5), roughness: 0.95 },
     // listones negros acanalados (barra, columna, paño del hastial sur)
     // (oscurecido: bajo la luz cálida el tinte anterior los viraba a marrón; en las fotos son casi negros)
     fluted: { map: T.fluted, color: tint(0.5, 0.56, 0.95), roughness: 0.6, metalness: 0.05 },
     // cocina del anexo (fotos 03, 09 y 10): mármol blanco veteado, cielorraso de paneles, luminarias LED, acero
     // inoxidable y el verde grisáceo del pasillo; tintes azulados para compensar la luz cálida del salón
-    marble: { map: T.marble, color: tint(0.9, 1.0, 1.25), roughness: 0.3, envMap, envMapIntensity: 0.25 },
-    panelWhite: { map: T.panel, color: tint(0.9, 1.0, 1.25), roughness: 0.85 },
+    marble: { map: T.marble, color: tint(0.97, 1.0, 1.08), roughness: 0.3, envMap, envMapIntensity: 0.25 },
+    panelWhite: { map: T.panel, color: tint(0.97, 1.0, 1.1), roughness: 0.85 },
     led: { color: "#ffffff", emissive: "#f2f6ff", emissiveIntensity: 2.4 },
     steel: { color: "#aab4c4", roughness: 0.38, metalness: 0.65, envMap, envMapIntensity: 0.5 },
     greenWall: { color: "#7b948d", roughness: 0.95 },
@@ -87,8 +87,10 @@ export function createMaterials(
     bulb: { color: "#fff3c4", emissive: "#ffd070", emissiveIntensity: 4 },
     fire: { color: "#ff8a30", emissive: "#ff6a1a", emissiveIntensity: 5 },
     greyStucco: { color: "#76a0c4", roughness: 0.95 },
+    // revoque del anexo (fotos 01-02): beige caqui claro incluso en sombra al atardecer; hex azulado y casi blanco
+    annexStucco: { color: "#d2e2ff", emissive: "#46443c", roughness: 0.95 },
     frameGray: { color: "#8a8f86", roughness: 0.6, metalness: 0.3 },
-    frostedGlass: { color: "#9db3ae", roughness: 0.5 },
+    frostedGlass: { color: "#d6e4ff", roughness: 0.5 },
     acWhite: { color: "#e8e8e4", roughness: 0.6 },
     // maniquí de escala: "mannequin" es la camisa clara; piel/pelo/pantalón/zapatos planos, sin textura
     mannequin: { color: "#d9d4cc", roughness: 0.8 },

@@ -114,7 +114,7 @@ describe("materials", () => {
 
   it("los materiales nuevos tienen los colores de las fotos", () => {
     const hex: Record<string, string> = {
-      sand: "b5c0d2", greyStucco: "76a0c4", frameGray: "8a8f86", frostedGlass: "9db3ae",
+      sand: "b5c0d2", greyStucco: "76a0c4", annexStucco: "d2e2ff", frameGray: "8a8f86", frostedGlass: "d6e4ff",
       woodDark: "2a2c34", trunk: "7a7672",
     };
     for (const [k, v] of Object.entries(hex)) {

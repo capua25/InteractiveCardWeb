@@ -32,9 +32,9 @@ function louvre(P: Primitives, materials: (k: MaterialKey) => THREE.Material, fa
   return g;
 }
 
-// Cáscara del anexo de piedra a la izquierda del salón (hueca: dentro van la cocina, el pasillo y los sanitarios, ver
-// kitchen.ts): frente de piedra con ventana angosta esmerilada, fondo de revoque gris con zócalo de piedra, ventana
-// horizontal de madera y dos apliques, ventanita corrediza sobre el lado oeste y dos persianas de ventilación.
+// Cáscara del anexo a la izquierda del salón (hueca: dentro van la cocina, el pasillo y los sanitarios, ver
+// kitchen.ts): frente de piedra con ventana angosta esmerilada, fondo y lado oeste de revoque gris con zócalo de piedra,
+// ventana horizontal de madera y dos apliques en el fondo, ventanita corrediza sobre el lado oeste y dos persianas.
 export const annex: SceneElement<BarbatosLayout> = {
   id: "annex",
   build({ layout: l, primitives: P, materials }) {
@@ -46,8 +46,8 @@ export const annex: SceneElement<BarbatosLayout> = {
     const fw = a.frontWindow;
     const rw = a.rearWindow;
     const kw = k.window;
-    g.add(wallPanel(P, "stone", "x", k.walls.west.x0, wallT, [a.zBack, a.zFront], a.height, [{ u0: kw.z0, u1: kw.z1, y0: kw.y0, y1: kw.y1 }]));
-    g.add(wallPanel(P, "greyStucco", "z", a.zBack, wallT, [k.walls.rear.x0, k.walls.rear.x1], a.height, [{ u0: rw.x - rw.width / 2, u1: rw.x + rw.width / 2, y0: rw.sill, y1: rw.sill + rw.height }]));
+    g.add(wallPanel(P, "annexStucco", "x", k.walls.west.x0, wallT, [a.zBack, a.zFront], a.height, [{ u0: kw.z0, u1: kw.z1, y0: kw.y0, y1: kw.y1 }]));
+    g.add(wallPanel(P, "annexStucco", "z", a.zBack, wallT, [k.walls.rear.x0, k.walls.rear.x1], a.height, [{ u0: rw.x - rw.width / 2, u1: rw.x + rw.width / 2, y0: rw.sill, y1: rw.sill + rw.height }]));
     g.add(wallPanel(P, "stone", "z", a.zFront - wallT, wallT, [k.walls.front.x0, k.walls.front.x1], a.height, [{ u0: fw.x - fw.width / 2, u1: fw.x + fw.width / 2, y0: fw.sill, y1: fw.sill + fw.height }]));
     const er = k.walls.eastRear;
     g.add(wallPanel(P, "stone", "x", er.x0, er.x1 - er.x0, [er.z0, er.z1], a.height));
@@ -56,6 +56,8 @@ export const annex: SceneElement<BarbatosLayout> = {
     g.add(P.frame("x", (kw.z0 + kw.z1) / 2, kw.x, kw.y0, kw.z1 - kw.z0, kw.y1 - kw.y0, wallT, { cols: 2, rows: 1, glassKey: "glass" }));
 
     g.add(P.box(a.width, a.rearPlinth, 0.04, "stone", [a.x, a.rearPlinth / 2, a.zBack - 0.02]));
+    // el lado oeste también es revoque con zócalo de piedra (fotos 01-02); solo el frente es todo de piedra
+    g.add(P.box(0.04, a.rearPlinth, a.zFront - a.zBack, "stone", [k.walls.west.x0 - 0.02, a.rearPlinth / 2, (a.zBack + a.zFront) / 2]));
     g.add(P.frame("z", rw.x, a.zBack + wallT / 2, rw.sill, rw.width, rw.height, wallT, { cols: 1, rows: 1, frameKey: "woodDark", glassKey: "glass" }));
     for (const s of a.rearSconces) g.add(sconce(P, [s.x, s.y, a.zBack], "-z"));
 

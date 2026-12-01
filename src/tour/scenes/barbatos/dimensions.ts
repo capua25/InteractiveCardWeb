@@ -73,8 +73,8 @@ export type BarbatosDimensions = {
   south: {
     corridor: { z: number; width: number; height: number }; // hueco al pasillo de sanitarios
     kitchenDoor: { z: number; width: number; height: number }; // puerta de madera a la cocina
-    passWindows: { zs: number[]; width: number; sill: number; height: number }; // ventanas pasaplatos detrás de la barra
-    paneWindow: { z: number; width: number; sill: number; height: number }; // ventana de 6 paños, lado +z
+    passWindows: { zs: number[]; width: number; sill: number; height: number }; // ventana pasaplatos detrás de la barra (las fotos 06-08 muestran una sola)
+    paneWindow: { z: number; width: number; sill: number; height: number }; // ventana de 3 × 3 paños, lado +z
     glazedDoor: { z: number; width: number; height: number };
     flutedWall: { z: number; width: number; height: number }; // paño acanalado pegado al hastial
     ac: { z: number; y: number; w: number; h: number; d: number }; // split interior en lo alto
@@ -235,7 +235,7 @@ export const BARBATOS_DIMENSIONS: BarbatosDimensions = {
   south: {
     corridor: { z: 0.05, width: 1.1, height: 2.2 },
     kitchenDoor: { z: -1.325, width: 0.95, height: 2.05 },
-    passWindows: { zs: [-2.925, -4.025], width: 0.95, sill: 1.05, height: 1.35 },
+    passWindows: { zs: [-2.925], width: 0.95, sill: 1.05, height: 1.35 },
     paneWindow: { z: 2.15, width: 1.3, sill: 1.0, height: 1.5 },
     glazedDoor: { z: 4.2, width: 0.9, height: 2.1 },
     flutedWall: { z: 3.325, width: 0.75, height: 2.4 },
@@ -261,8 +261,8 @@ export const BARBATOS_DIMENSIONS: BarbatosDimensions = {
       shelving: { u0: 3.17, u1: 4.47, v0: 8.92, v1: 9.42, h: 1.8 },
       bin: { u0: 0.9, u1: 1.35, v0: 5.5, v1: 5.95, h: 0.7 },
     },
-    window: { v: 4.7, width: 0.9, sill: 1.5, height: 0.5 },
-    fan: { v: 3.5, y: 2.45, radius: 0.2 },
+    window: { v: 4.7, width: 0.9, sill: 1.25, height: 0.45 },
+    fan: { v: 4.7, y: 2.45, radius: 0.2 }, // justo encima de la ventana corrediza (fotos 09-10)
     leds: { u: 3.0, vs: [2.0, 4.6, 7.2], w: 0.6, d: 1.2 },
     light: { intensity: 9, distance: 11 },
     corridorLight: { intensity: 3, distance: 6 },

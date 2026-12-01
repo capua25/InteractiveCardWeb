@@ -46,13 +46,13 @@ export const kitchen: SceneElement<BarbatosLayout> = {
     // tabiques pintados de gris verdoso (cocina / pasillo / vestíbulo / sanitarios)
     for (const p of Object.values(k.partitions)) g.add(sized(p, "greenWall"));
 
-    // pasillo: puerta blanca cerrada al fondo con manija, dos apliques y el tablero eléctrico
+    // pasillo: puerta blanca cerrada al fondo con manija, dos apliques y el tablero eléctrico, en el muro −z (foto 03)
     const c = k.corridor;
     g.add(sized(k.corridorDoor, "acWhite"));
     g.add(P.box(0.2, k.ceilingY - k.corridorDoor.y1, c.z1 - c.z0, "greenWall", [c.doorX - 0.1, mid(k.corridorDoor.y1, k.ceilingY), mid(c.z0, c.z1)]));
     g.add(P.box(0.04, 0.03, 0.12, "metal", [c.doorX + 0.02, 1.0, k.corridorDoor.z1 - 0.12], { noShadow: true }));
-    for (const x of [c.x1 - 2.0, c.x1 - 4.0]) g.add(sconce(P, [x, 1.95, c.z1], "-z"));
-    g.add(P.box(0.3, 0.4, 0.04, "acWhite", [c.x1 - 0.9, 1.5, c.z1 - 0.02]));
+    for (const x of [c.x1 - 2.0, c.x1 - 4.0]) g.add(sconce(P, [x, 1.95, c.z0], "+z"));
+    g.add(P.box(0.3, 0.4, 0.04, "acWhite", [c.x1 - 0.9, 1.5, c.z0 + 0.02]));
 
     // vestíbulo (detrás de la ventana de 6 paños): aplique y una mesa alta redonda
     const v = k.vestibule;
@@ -91,10 +91,10 @@ export const kitchen: SceneElement<BarbatosLayout> = {
     const t = k.fixtures.table;
     const tw = t.x1 - t.x0, tl = t.z1 - t.z0, tcx = mid(t.x0, t.x1), tcz = mid(t.z0, t.z1);
     g.add(P.box(tw, 0.06, tl, "wood", [tcx, t.y1 - 0.03, tcz]));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(P.box(0.08, t.y1 - 0.06, 0.08, "woodDark", [tcx + sx * (tw / 2 - 0.1), (t.y1 - 0.06) / 2, tcz + sz * (tl / 2 - 0.12)]));
-    for (const sx of [-1, 1]) g.add(P.box(0.05, 0.07, tl - 0.4, "woodDark", [tcx + sx * (tw / 2 - 0.1), 0.3, tcz]));
-    for (const sz of [-1, 1]) g.add(P.box(tw - 0.2, 0.07, 0.05, "woodDark", [tcx, 0.3, tcz + sz * (tl / 2 - 0.12)]));
-    g.add(P.box(tw - 0.2, 0.07, 0.05, "woodDark", [tcx, 0.3, tcz]));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(P.box(0.1, t.y1 - 0.06, 0.1, "wood", [tcx + sx * (tw / 2 - 0.1), (t.y1 - 0.06) / 2, tcz + sz * (tl / 2 - 0.12)]));
+    for (const sx of [-1, 1]) g.add(P.box(0.05, 0.07, tl - 0.4, "wood", [tcx + sx * (tw / 2 - 0.1), 0.3, tcz]));
+    for (const sz of [-1, 1]) g.add(P.box(tw - 0.2, 0.07, 0.05, "wood", [tcx, 0.3, tcz + sz * (tl / 2 - 0.12)]));
+    g.add(P.box(tw - 0.2, 0.07, 0.05, "wood", [tcx, 0.3, tcz]));
 
     // parrilla/plancha de acero sobre ruedas junto al fondo
     const gc = k.fixtures.grillCart;

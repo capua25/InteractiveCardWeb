@@ -56,7 +56,7 @@ describe("S3: kitchen layout fits the annex shell", () => {
     expect(K.corridor.z1).toBeCloseTo(S.corridor.z1, 6);
     expect(K.room.z1).toBeGreaterThanOrEqual(S.kitchenDoor.z1);
     expect(K.room.z1).toBeLessThan(S.corridor.z0);
-    expect(K.room.z0).toBeLessThan(S.passWindows[1].z0);
+    expect(K.room.z0).toBeLessThan(S.passWindows[0].z0);
   });
 
   it("fixtures exist, stay inside the room and below the ceiling", () => {
@@ -148,6 +148,22 @@ describe("S3: the openings of the gable now lead somewhere", () => {
     expect(withKey(build("south-wall"), "hearth")).toHaveLength(0);
   });
 
+  it("the extractor fan sits right above the sliding window (photos 09-10)", () => {
+    expect(K.fan.z).toBeCloseTo((K.window.z0 + K.window.z1) / 2, 2);
+    expect(K.fan.y).toBeGreaterThan(K.window.y1);
+  });
+
+  it("the corridor sconces and the electrical board are on the -z wall (photo 03: right-hand wall walking in)", () => {
+    const c = K.corridor;
+    const inCorridor = (m: THREE.Mesh) => m.position.x > c.x0 && m.position.x < c.x1 && m.position.y > 1.2 && m.position.z > c.z0 && m.position.z < c.z1;
+    const emitters = withKey(build("kitchen"), "sconce").filter(inCorridor);
+    expect(emitters).toHaveLength(2);
+    for (const m of emitters) expect(m.position.z).toBeLessThan((c.z0 + c.z1) / 2);
+    const board = withKey(build("kitchen"), "acWhite").filter((m) => inCorridor(m) && Math.abs(m.position.y - 1.5) < 0.01);
+    expect(board).toHaveLength(1);
+    expect(board[0].position.z).toBeLessThan((c.z0 + c.z1) / 2);
+  });
+
   it("the pass-through windows see the kitchen: a stainless counter sits right under them", () => {
     const c = K.fixtures.passCounter;
     for (const w of S.passWindows) {
@@ -163,7 +179,7 @@ describe("S3: annex exterior from the photos", () => {
     const el = ELEMENTS.find((e) => e.id === "annex-chimney");
     expect(el?.group).toBe("roof");
     const g = build("annex-chimney");
-    const stack = withKey(g, "greyStucco");
+    const stack = withKey(g, "annexStucco");
     expect(stack.length).toBeGreaterThan(0);
     expect(new THREE.Box3().setFromObject(stack[0]).min.y).toBeGreaterThanOrEqual(a.height - 1e-6);
     const cap = withKey(g, "metal");
@@ -172,6 +188,27 @@ describe("S3: annex exterior from the photos", () => {
     const cb = new THREE.Box3().setFromObject(cap[0]);
     expect(cb.min.y).toBeGreaterThanOrEqual(sb.max.y - 0.1);
     expect(cb.max.x - cb.min.x).toBeGreaterThan(sb.max.x - sb.min.x); // the cap overhangs
+  });
+
+  it("the long west wall is painted stucco on a stone plinth, not full stone (photos 01-02)", () => {
+    const walls = meshes(build("annex")).filter((m) => {
+      const b = new THREE.Box3().setFromObject(m);
+      return Math.abs(b.min.x - (a.x - a.width / 2)) < 0.02 && b.max.z - b.min.z > 10 && b.max.y - b.min.y >= a.height - 0.01;
+    });
+    expect(walls).toHaveLength(1);
+    expect(walls[0].material).toBe(ctx.materials("annexStucco"));
+    const plinth = withKey(build("annex"), "stone").filter((m) => {
+      const b = new THREE.Box3().setFromObject(m);
+      return b.min.x < a.x - a.width / 2 + 0.01 && b.max.z - b.min.z > 10 && b.max.y < a.height / 2;
+    });
+    expect(plinth.length).toBeGreaterThan(0);
+  });
+
+  it("the chimney stack is about 1.5 m wide and 1.3 m tall (photo 01: ~45% of the wall height wide)", () => {
+    const sb = new THREE.Box3().setFromObject(withKey(build("annex-chimney"), "annexStucco")[0]);
+    expect(sb.max.z - sb.min.z).toBeGreaterThan(1.0);
+    expect(Math.max(sb.max.x - sb.min.x, sb.max.z - sb.min.z)).toBeGreaterThanOrEqual(1.4);
+    expect(sb.max.y - sb.min.y).toBeGreaterThanOrEqual(1.25);
   });
 
   it("two louvres on the outside walls", () => {
