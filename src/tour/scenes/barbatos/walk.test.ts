@@ -61,7 +61,7 @@ const fromSpawn = reachable(world, W.spawn);
 describe("caminar en Barbato's", () => {
   it("el spawn está libre, adentro del salón, a 1.65, mirando a −z", () => {
     expect(W.spawn.x).toBe(-3);
-    expect(W.spawn.z).toBeCloseTo(4.1, 9);
+    expect(W.spawn.z).toBeCloseTo(4.6, 9);
     expect(W.spawn.yaw).toBe(0);
     expect(W.eyeHeight).toBe(1.65);
     expect(W.radius).toBe(0.25);
@@ -300,8 +300,8 @@ describe("la cocina y el pasillo del anexo (S3)", () => {
     { name: "aisle by the fridges", p: { x: mid(K.fixtures.fridgeCounter.x1, K.fixtures.table.x0), z: -6.3 } },
     { name: "aisle by the pass counter", p: { x: mid(K.fixtures.table.x1, K.fixtures.passCounter.x0), z: -6.3 } },
     { name: "behind the table end", p: { x: mid(K.fixtures.table.x0, K.fixtures.table.x1), z: K.fixtures.table.z0 - 0.4 } },
-    { name: "near the grill alcove", p: { x: -12.0, z: -9.75 } },
-    { name: "past the shelving", p: { x: -10.0, z: -1.5 } },
+    { name: "near the grill alcove", p: { x: -12.0, z: K.room.z0 + 0.37 } },
+    { name: "past the shelving", p: { x: -10.0, z: K.fixtures.shelving.z0 - 0.3 } },
   ];
   const corridorMid = mid(L.south.corridor.z0, L.south.corridor.z1);
 

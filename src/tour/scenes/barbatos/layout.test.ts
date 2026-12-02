@@ -124,8 +124,8 @@ describe("pedregullo curvo del frente", () => {
 
 describe("layout de Barbato's con medidas reales", () => {
   it("salón y aberturas del frente", () => {
-    expect(L0.hall).toMatchObject({ hx: 9, hz: 5, wallHeight: 3.5, ridgeHeight: 6.4, wallThickness: 0.3 });
-    close(L0.hall.slope, Math.atan2(2.9, 5));
+    expect(L0.hall).toMatchObject({ hx: 9, hz: 5.5, wallHeight: 3.5, ridgeHeight: 6.4, wallThickness: 0.3 });
+    close(L0.hall.slope, Math.atan2(2.9, 5.5));
     expect(L0.frontDoor).toEqual({ x: -3, width: 2.6, height: 2.7, sill: 0, rows: 4 });
     const xs = L0.frontWindows.map((w) => w.x);
     [-7.6, 1.65, 4.6, 7.55].forEach((x, i) => close(xs[i], x));
@@ -210,9 +210,9 @@ describe("layout de Barbato's con medidas reales", () => {
     });
   });
   it("anexo, pérgola y galería", () => {
-    expect(L0.annex).toMatchObject({ x: -12, width: 6, height: expect.closeTo(3.85, 4), zFront: expect.closeTo(5.06, 4), zBack: expect.closeTo(-10.35, 4) });
-    expect(L0.pergola).toEqual({ z: 8, height: 3.4, columnsX: [expect.closeTo(-5.8, 4), expect.closeTo(-0.2, 4)] });
-    expect(L0.gallery).toMatchObject({ zInner: -5, zPosts: expect.closeTo(-10.1, 4), zRoofOuter: expect.closeTo(-10.35, 4), postHeight: 3.3, fasciaHeight: 0.3, postsX: [-6, -3, 0, 3, 6, 9] });
+    expect(L0.annex).toMatchObject({ x: -12, width: 6, height: expect.closeTo(3.85, 4), zFront: expect.closeTo(5.56, 4), zBack: expect.closeTo(-10.85, 4) });
+    expect(L0.pergola).toEqual({ z: 8.5, height: 3.4, columnsX: [expect.closeTo(-5.8, 4), expect.closeTo(-0.2, 4)] });
+    expect(L0.gallery).toMatchObject({ zInner: -5.5, zPosts: expect.closeTo(-10.6, 4), zRoofOuter: expect.closeTo(-10.85, 4), postHeight: 3.3, fasciaHeight: 0.3, postsX: [-6, -3, 0, 3, 6, 9] });
   });
   it("6 tramos de cortina cubren la galería sin huecos", () => {
     const { bays, z, topY, skirtHeight, rollRadius } = L0.gallery.curtains;
@@ -235,7 +235,7 @@ describe("layout de Barbato's con medidas reales", () => {
   });
   it("ventanas del anexo", () => {
     const h = L0.annex.height;
-    expect(L0.annex.frontWindow).toEqual({ x: -12, width: 0.7, height: 1.5, sill: L0.frontWindows[0].sill });
+    expect(L0.annex.frontWindows).toEqual([-13.5, -10.3].map((x) => ({ x: expect.closeTo(x, 6), width: 0.7, height: 1.5, sill: L0.frontWindows[0].sill })));
     expect(L0.annex.rearWindow).toEqual({ x: -12, width: 2.6, height: 0.55, sill: expect.closeTo(h / 2 - 0.275, 6) });
     expect(L0.annex.rearSconces).toEqual([
       { x: expect.closeTo(-12.9, 6), y: expect.closeTo(h / 2 - 0.275 + 0.55 + 0.4, 6) },
@@ -244,12 +244,12 @@ describe("layout de Barbato's con medidas reales", () => {
     close(L0.annex.rearPlinth, 0.2 * h);
   });
   it("el anexo llega al borde del techo de la galería", () => { expect(L0.annex.zBack).toBe(L0.gallery.zRoofOuter); });
-  it("lote de 60×38 anclado a la galería", () => {
-    expect(L0.lot).toMatchObject({ zBack: expect.closeTo(-42.35, 4), zFront: expect.closeTo(17.65, 4), halfWidth: 19, centerZ: expect.closeTo(-12.35, 4), wallHeight: 2, frontWallHeight: 1.5, wallThickness: 0.2 });
+  it("lote de 61×38 anclado a la galería", () => {
+    expect(L0.lot).toMatchObject({ zBack: expect.closeTo(-42.85, 4), zFront: expect.closeTo(18.15, 4), halfWidth: 19, centerZ: expect.closeTo(-12.35, 4), wallHeight: 2, frontWallHeight: 1.5, wallThickness: 0.2 });
     close(L0.lot.zBack, L0.gallery.zRoofOuter - 32);
-    close(L0.lot.zFront - L0.lot.zBack, 60);
+    close(L0.lot.zFront - L0.lot.zBack, 61);
     close(L0.lot.zFront - L0.hall.hz, 12.65);
-    expect(L0.targetBounds).toEqual({ min: [-23, 0, expect.closeTo(-44.35, 4)], max: [23, 7.4, expect.closeTo(17.65, 4)] });
+    expect(L0.targetBounds).toEqual({ min: [-23, 0, expect.closeTo(-44.85, 4)], max: [23, 7.4, expect.closeTo(18.15, 4)] });
   });
   it("la entrada del frente mide 4.5 y queda frente al anexo", () => {
     expect(L0.lot.entrance).toEqual({ x0: -14.25, x1: -9.75 });
@@ -269,7 +269,7 @@ describe("layout de Barbato's con medidas reales", () => {
   });
   it("el fogón está en x=-9 y a 7 del muro del fondo, con arena de circunradio 5", () => {
     const f = L0.firePit;
-    close(f.z, -35.35);
+    close(f.z, -35.85);
     close(f.z - L0.lot.zBack, 7);
     expect(f).toMatchObject({ x: -9, ringRadius: 1.2, ringHeight: 0.55, basketRadius: 0.4, sandRadius: 5 });
     expect(f.sandVertices).toEqual(hexagonVertices(f.x, f.z, 5));
@@ -280,8 +280,8 @@ describe("layout de Barbato's con medidas reales", () => {
   it("el lote ya no cuelga el muro de park", () => { expect("wall" in L0.park).toBe(false); });
   it("parque, patio, mesas y luces", () => {
     expect("trees" in L0.park).toBe(false);
-    expect(L0.tables.slice(0, 4).map((t) => [t.z, t.kind])).toEqual([[2.4, "rect"], [-2.4, "round"], [2.4, "round"], [-2.4, "rect"]]);
-    expect(L0.pointLights).toEqual([[expect.closeTo(-3, 4), 2.6, 5.8], [-4, 3.2, 0], [4, 3.2, 0], [expect.closeTo(7.2, 4), 0.9, 0], [0, 2.6, -7]]);
+    expect(L0.tables.slice(0, 4).map((t) => [t.z, t.kind])).toEqual([[2.9, "rect"], [-2.9, "round"], [2.9, "round"], [-2.9, "rect"]]);
+    expect(L0.pointLights).toEqual([[expect.closeTo(-3, 4), 2.6, 6.3], [-4, 3.2, 0], [4, 3.2, 0], [expect.closeTo(7.2, 4), 0.9, 0], [0, 2.6, -7.5]]);
   });
   it("vegetación: plantines, álamos, formios, sauces, conífera y fotinia en coordenadas absolutas", () => {
     const v = L0.vegetation;
@@ -290,7 +290,7 @@ describe("layout de Barbato's con medidas reales", () => {
     for (const s of v.saplings) close(s.z, zb + 1.2);
     expect(v.wallRow.map((w) => w.x)).toEqual([-0.8, 3.8, 8.3, 12.8, 17.2]);
     for (const w of v.wallRow) { close(w.z, zb + 0.8); expect([w.height, w.radius]).toEqual([3.2, 0.5]); }
-    expect(v.tallSaplings).toEqual([{ x: 5, z: -31, height: 6, radius: 1.2 }, { x: -8, z: -25, height: 5.5, radius: 1.2 }]);
+    expect(v.tallSaplings).toEqual([{ x: 5, z: -31.5, height: 6, radius: 1.2 }, { x: -8, z: -25.5, height: 5.5, radius: 1.2 }]);
     expect(v.poplars).toHaveLength(22);
     close(v.poplars[0].z, -14);
     close(v.poplars[21].z, zb + 1);
@@ -301,11 +301,11 @@ describe("layout de Barbato's con medidas reales", () => {
     close(v.phormiums[7].z, zb + 3);
     expect(v.phormiums.every((p) => Math.abs(p.x - (-19 + 2.2)) < 1e-9)).toBe(true);
     expect(v.willows.map((w) => [w.x, w.z, w.height])).toEqual(
-      [[-15.3, -32.8, 3.2], [-14.5, -39.5, 3.2], [-15.25, -37.3, 3.2], [-2.5, -38, 3.2]].map((r) => r.map((n) => expect.closeTo(n, 6))),
+      [[-15.3, -33.3, 3.2], [-14.5, -40, 3.2], [-15.25, -37.8, 3.2], [-2.5, -38.5, 3.2]].map((r) => r.map((n) => expect.closeTo(n, 6))),
     );
-    expect(v.tallSaplings.map((t) => [t.x, t.z, t.height])).toEqual([[5, -31, 6], [-8, -25, 5.5]].map((r) => r.map((n) => expect.closeTo(n, 6))));
+    expect(v.tallSaplings.map((t) => [t.x, t.z, t.height])).toEqual([[5, -31.5, 6], [-8, -25.5, 5.5]].map((r) => r.map((n) => expect.closeTo(n, 6))));
     close(v.photinia.x, 16.5);
-    close(v.photinia.z, -16);
+    close(v.photinia.z, -16.5);
     expect(v.photinia.height).toBe(4.5);
     expect("conifer" in v).toBe(false);
     expect("background" in v).toBe(false);
@@ -332,7 +332,7 @@ describe("layout de Barbato's con medidas reales", () => {
   });
   it("mesas", () => {
     expect(L0.tables.map((t) => t.x)).toEqual([-3, -3, 0, 0, 3, 3, 5.5, 5.5]);
-    expect(L0.tables.every((t) => Math.abs(Math.abs(t.z) - 2.4) < 1e-9)).toBe(true);
+    expect(L0.tables.every((t) => Math.abs(Math.abs(t.z) - 2.9) < 1e-9)).toBe(true);
   });
   it("las mesas no tocan el hogar", () => {
     expect(Math.max(...L0.tables.map((t) => t.x)) + 1.36).toBeLessThan(L0.chimney.x - L0.chimney.depth / 2);

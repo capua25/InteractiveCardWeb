@@ -64,13 +64,18 @@ export type BarbatosDimensions = {
     width: number;
     heightRatio: number;
     setbackFromFront: number;
-    frontWindow: { width: number; height: number };
+    // Ventanas esmeriladas del frente (+z): centro a `fromWest` del lado oeste (-x) del anexo, cada una sobre un ambiente.
+    frontWindows: { width: number; height: number; fromWest: number[] };
     rearWindow: { width: number; height: number };
     rearPlinthRatio: number;
   };
   // Hastial sur (-x) por dentro, medido desde el eje del salón (z) y la cara interior del hastial (x). Estimado de
   // las fotos del interior (sin medidas láser): cada abertura es `z` = centro, `width`, `sill`, `height`.
+  // Las coordenadas z están estimadas para un salón de `estimatedForWidth` m de ancho; si el salón es más ancho, lo del
+  // fondo (barra, puerta de la cocina, pasaplatos, pasillo, columna, entrepiso, péndulos, split) se corre con el muro -z
+  // y lo del frente (ventana de 6 paños, puerta vidriada, paño acanalado) con el muro +z.
   south: {
+    estimatedForWidth: number;
     corridor: { z: number; width: number; height: number }; // hueco al pasillo de sanitarios
     kitchenDoor: { z: number; width: number; height: number }; // puerta de madera a la cocina
     passWindows: { zs: number[]; width: number; sill: number; height: number }; // ventana pasaplatos detrás de la barra (las fotos 06-08 muestran una sola)
@@ -183,7 +188,7 @@ export type BarbatosDimensions = {
 };
 
 export const BARBATOS_DIMENSIONS: BarbatosDimensions = {
-  hall: { length: 18, width: 10, wallHeight: 3.5, ridgeHeight: 6.4, wallThickness: 0.3 },
+  hall: { length: 18, width: 11, wallHeight: 3.5, ridgeHeight: 6.4, wallThickness: 0.3 },
   frontDoor: { width: 2.6, height: 2.7, fromLeft: 6, rows: 4 },
   frontWindows: {
     width: 1.6,
@@ -228,11 +233,12 @@ export const BARBATOS_DIMENSIONS: BarbatosDimensions = {
     width: 6,
     heightRatio: 1.1,
     setbackFromFront: 0,
-    frontWindow: { width: 0.7, height: 1.5 },
+    frontWindows: { width: 0.7, height: 1.5, fromWest: [1.5, 4.7] }, // sanitario del frente y vestíbulo; ninguna sobre un tabique
     rearWindow: { width: 2.6, height: 0.55 },
     rearPlinthRatio: 0.2,
   },
   south: {
+    estimatedForWidth: 10,
     corridor: { z: 0.05, width: 1.1, height: 2.2 },
     kitchenDoor: { z: -1.325, width: 0.95, height: 2.05 },
     passWindows: { zs: [-2.925], width: 0.95, sill: 1.05, height: 1.35 },
@@ -312,7 +318,7 @@ export const BARBATOS_DIMENSIONS: BarbatosDimensions = {
     backY: 2.6,
   },
   lot: {
-    length: 60,
+    length: 61, // 60 con el salón de 10 m: el fondo sigue la galería, así que el 1 m extra de ancho se suma acá y el frente queda igual
     width: 38,
     backWallFromGallery: 32,
     wallHeight: 2,

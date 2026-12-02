@@ -105,12 +105,12 @@ export const kitchen: SceneElement<BarbatosLayout> = {
     const pc = k.fixtures.passCounter;
     g.add(sized(pc, "steel"));
     g.add(P.box(pc.x1 - pc.x0 + 0.02, 0.03, pc.z1 - pc.z0 + 0.02, "steel", [mid(pc.x0, pc.x1), pc.y1 + 0.015, mid(pc.z0, pc.z1)]));
-    for (const z of [-3.4, -7.0]) {
+    for (const z of [pc.z0 + 5.5, pc.z0 + 1.9]) { // piletas a 5,5 y 1,9 m del extremo del fondo de la mesada
       g.add(P.box(0.45, 0.02, 0.55, "hearth", [mid(pc.x0, pc.x1) - 0.03, pc.y1 + 0.04, z], { noShadow: true }));
       g.add(P.cyl(0.015, 0.34, "steel", [pc.x1 - 0.07, pc.y1 + 0.2, z]));
       g.add(P.box(0.18, 0.025, 0.025, "steel", [pc.x1 - 0.16, pc.y1 + 0.36, z]));
     }
-    for (const y of [1.5, 1.9]) g.add(P.box(0.3, 0.03, 3.4, "steel", [pc.x1 - 0.15, y, -6.8]));
+    for (const y of [1.5, 1.9]) g.add(P.box(0.3, 0.03, 3.4, "steel", [pc.x1 - 0.15, y, pc.z0 + 2.1]));
 
     // estantería de acero con cajas y dispensador de agua junto a la puerta
     const sh = k.fixtures.shelving;

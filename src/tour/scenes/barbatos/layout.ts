@@ -94,7 +94,7 @@ export type BarbatosLayout = {
     height: number;
     zFront: number;
     zBack: number;
-    frontWindow: Opening;
+    frontWindows: Opening[];
     rearWindow: Opening;
     rearSconces: { x: number; y: number }[];
     rearPlinth: number;
@@ -282,34 +282,38 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
   const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
   const span = (z: number, width: number): ZSpan => ({ z0: r4(z - width / 2), z1: r4(z + width / 2) });
   const innerX = -hx + T;
+  // z estimados para un salón de `estimatedForWidth`: el grupo del fondo sigue al muro -z, el del frente al muro +z
+  const dz = hz - sw.estimatedForWidth / 2;
+  const back = (z: number) => r4(z - dz);
+  const front = (z: number) => r4(z + dz);
   const ep = sw.entrepiso;
   const epX1 = innerX + ep.depth;
   const south: SouthLayout = {
     innerX,
-    corridor: { ...span(sw.corridor.z, sw.corridor.width), height: sw.corridor.height },
-    kitchenDoor: { ...span(sw.kitchenDoor.z, sw.kitchenDoor.width), height: sw.kitchenDoor.height },
-    passWindows: sw.passWindows.zs.map((z) => ({ ...span(z, sw.passWindows.width), sill: sw.passWindows.sill, height: sw.passWindows.height })),
-    paneWindow: { ...span(sw.paneWindow.z, sw.paneWindow.width), sill: sw.paneWindow.sill, height: sw.paneWindow.height },
-    glazedDoor: { ...span(sw.glazedDoor.z, sw.glazedDoor.width), height: sw.glazedDoor.height },
-    flutedWall: { ...span(sw.flutedWall.z, sw.flutedWall.width), height: sw.flutedWall.height },
-    ac: { x: innerX + sw.ac.d / 2, y: sw.ac.y, z: sw.ac.z, w: sw.ac.w, h: sw.ac.h, d: sw.ac.d },
+    corridor: { ...span(back(sw.corridor.z), sw.corridor.width), height: sw.corridor.height },
+    kitchenDoor: { ...span(back(sw.kitchenDoor.z), sw.kitchenDoor.width), height: sw.kitchenDoor.height },
+    passWindows: sw.passWindows.zs.map((z) => ({ ...span(back(z), sw.passWindows.width), sill: sw.passWindows.sill, height: sw.passWindows.height })),
+    paneWindow: { ...span(front(sw.paneWindow.z), sw.paneWindow.width), sill: sw.paneWindow.sill, height: sw.paneWindow.height },
+    glazedDoor: { ...span(front(sw.glazedDoor.z), sw.glazedDoor.width), height: sw.glazedDoor.height },
+    flutedWall: { ...span(front(sw.flutedWall.z), sw.flutedWall.width), height: sw.flutedWall.height },
+    ac: { x: innerX + sw.ac.d / 2, y: sw.ac.y, z: back(sw.ac.z), w: sw.ac.w, h: sw.ac.h, d: sw.ac.d },
     entrepiso: {
       x0: innerX,
       x1: epX1,
       z0: -(hz - T),
-      z1: ep.zFront,
+      z1: back(ep.zFront),
       level: ep.level,
       beam: ep.beam,
       railHeight: ep.railHeight,
       joistSpacing: ep.joistSpacing,
-      posts: ep.postZs.map((z) => ({ x: epX1 - 0.05, z })),
+      posts: ep.postZs.map((z) => ({ x: epX1 - 0.05, z: back(z) })),
     },
-    column: { x0: epX1 - sw.column.depth, x1: epX1, ...span(sw.column.z, sw.column.width), height: ep.level - ep.beam },
+    column: { x0: epX1 - sw.column.depth, x1: epX1, ...span(back(sw.column.z), sw.column.width), height: ep.level - ep.beam },
     bar: {
       x0: innerX + sw.bar.fromWall,
       x1: innerX + sw.bar.fromWall + sw.bar.depth,
-      z0: sw.bar.z0,
-      z1: sw.bar.z1,
+      z0: back(sw.bar.z0),
+      z1: back(sw.bar.z1),
       height: sw.bar.height,
       topThickness: sw.bar.topThickness,
       topOverhang: sw.bar.topOverhang,
@@ -317,7 +321,7 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
     pendants: {
       x: innerX + sw.bar.fromWall + sw.bar.depth / 2,
       y: sw.pendants.y,
-      zs: Array.from({ length: sw.pendants.count }, (_, i) => r4(sw.pendants.zFirst + i * sw.pendants.step)),
+      zs: Array.from({ length: sw.pendants.count }, (_, i) => back(sw.pendants.zFirst + i * sw.pendants.step)),
       shadeRadius: sw.pendants.shadeRadius,
       shadeHeight: sw.pendants.shadeHeight,
     },
@@ -420,7 +424,7 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
     height: annexHeight,
     zFront: hz + d.plinth.overhang - an.setbackFromFront,
     zBack: gallery.zRoofOuter,
-    frontWindow: { x: annexX, ...an.frontWindow, sill: fw.sill },
+    frontWindows: an.frontWindows.fromWest.map((off) => ({ x: annexX - an.width / 2 + off, width: an.frontWindows.width, height: an.frontWindows.height, sill: fw.sill })),
     rearWindow: { x: annexX, ...an.rearWindow, sill: rearSill },
     rearSconces: [-0.9, 0.9].map((dx) => ({ x: annexX + dx, y: rearSill + an.rearWindow.height + 0.4 })),
     rearPlinth: an.rearPlinthRatio * annexHeight,

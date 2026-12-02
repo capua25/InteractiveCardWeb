@@ -266,7 +266,7 @@ describe("ELEMENTS de Barbato's", () => {
       }
       const sides = w.filter((m) => Math.abs(Math.abs(m.position.x) - l.halfWidth) < 1e-6);
       expect(sides).toHaveLength(2);
-      for (const m of sides) expect(bbox(m).getSize(new THREE.Vector3()).z).toBeCloseTo(60, 5);
+      for (const m of sides) expect(bbox(m).getSize(new THREE.Vector3()).z).toBeCloseTo(61, 5);
       const front = w.filter((m) => Math.abs(m.position.z - l.zFront) < 1e-6);
       expect(front).toHaveLength(2);
       for (const m of front) {
@@ -748,9 +748,9 @@ describe("ELEMENTS de Barbato's", () => {
       expect(front).toHaveLength(0);
     });
 
-    it("el frente del anexo lleva una ventana angosta gris con vidrio esmerilado", () => {
+    it("el frente del anexo lleva dos ventanas angostas grises con vidrio esmerilado", () => {
       const all = meshes("annex");
-      expect(all.some((m) => m.material === ctx.materials("frostedGlass") && Math.abs(m.position.x - a.frontWindow.x) < 1e-6)).toBe(true);
+      for (const w of a.frontWindows) expect(all.some((m) => m.material === ctx.materials("frostedGlass") && Math.abs(m.position.x - w.x) < 1e-6)).toBe(true);
       expect(all.some((m) => m.material === ctx.materials("frameGray"))).toBe(true);
     });
 

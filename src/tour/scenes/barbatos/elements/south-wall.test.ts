@@ -77,13 +77,13 @@ function blockedWest(obj: THREE.Object3D, y: number, z: number) {
 
 describe("S2: hastial sur (−x) con aberturas reales", () => {
   it("posiciones documentadas de las aberturas (contrato para la cocina)", () => {
-    expect(S.corridor).toMatchObject({ z0: -0.5, z1: 0.6, height: 2.2 });
-    expect(S.kitchenDoor).toMatchObject({ z0: -1.8, z1: -0.85, height: 2.05 });
+    expect(S.corridor).toMatchObject({ z0: -1, z1: 0.1, height: 2.2 });
+    expect(S.kitchenDoor).toMatchObject({ z0: -2.3, z1: -1.35, height: 2.05 });
     // photos 06-08 show ONE frosted pass-through window behind the bar (the second one was an invention)
     expect(S.passWindows).toHaveLength(1);
-    expect(S.passWindows[0]).toMatchObject({ z0: -3.4, z1: -2.45, sill: 1.05, height: 1.35 });
-    expect(S.paneWindow).toMatchObject({ z0: 1.5, z1: 2.8, sill: 1.0, height: 1.5 });
-    expect(S.glazedDoor).toMatchObject({ z0: 3.75, z1: 4.65, height: 2.1 });
+    expect(S.passWindows[0]).toMatchObject({ z0: -3.9, z1: -2.95, sill: 1.05, height: 1.35 });
+    expect(S.paneWindow).toMatchObject({ z0: 2, z1: 3.3, sill: 1.0, height: 1.5 });
+    expect(S.glazedDoor).toMatchObject({ z0: 4.25, z1: 5.15, height: 2.1 });
   });
 
   it("las aberturas están dentro del hastial y no se pisan", () => {
@@ -108,8 +108,8 @@ describe("S2: hastial sur (−x) con aberturas reales", () => {
     for (const h of holes) expect(blockedWest(g, h.y, h.z), h.name).toBe(false);
     // macizo: sobre el dintel del pasillo, junto a la ventana (sin segunda ventana) y bajo el alféizar
     expect(blockedWest(g, 3.0, 0)).toBe(true);
-    expect(blockedWest(g, 1.7, -3.5 + 0.05)).toBe(true);
-    expect(blockedWest(g, 0.4, -2.9)).toBe(true);
+    expect(blockedWest(g, 1.7, S.passWindows[0].z0 - 0.05)).toBe(true);
+    expect(blockedWest(g, 0.4, (S.passWindows[0].z0 + S.passWindows[0].z1) / 2)).toBe(true);
   });
 });
 
