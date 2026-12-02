@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { LEAF_TRIANGLES, LeafBuffer } from "./leaves";
 
 // Procedural 3D vegetation toolkit: tapered branch tubes, folded leaf quads, and arching blade strips written straight
 // into flat vertex buffers (position, normal, linear vertex colour). Two buffers per scene (bark/twigs and foliage)
@@ -152,19 +153,29 @@ export function addBlade(buf: MeshBuffers, path: V[], widths: number[], side: V,
 export class TreeKit {
   readonly bark = new MeshBuffers();
   readonly foliage = new MeshBuffers();
+  /** Volumetric foliage masses (closed clumps, see volume.ts): species with a volumetric crown write here, not to `foliage`. */
+  readonly clumps = new MeshBuffers();
+  /** Small instanced leaves (see leaves.ts), drawn as one InstancedMesh. */
+  readonly leaves = new LeafBuffer();
   /** Every tube skeleton (points + radii), in creation order: the first of each tree is its trunk. */
   readonly paths: Path[] = [];
   /** Origin of every leaf spray: always on (or within a leaf length of) a branch tip. */
   readonly sprays: V[] = [];
 
-  mark(): { bark: number; foliage: number } {
-    return { bark: this.bark.vertices, foliage: this.foliage.vertices };
+  mark(): { bark: number; foliage: number; clumps: number; leaves: number } {
+    return { bark: this.bark.vertices, foliage: this.foliage.vertices, clumps: this.clumps.vertices, leaves: this.leaves.count };
   }
 
-  /** Moves every vertex written since `m` with `fn` (footprint clamp) and lifts anything below the grass back to it. */
-  confine(m: { bark: number; foliage: number }, fn: (p: V) => void): void {
+  /**
+   * Moves every vertex written since `m` with `fn` (footprint clamp) and lifts anything below the grass back to it.
+   * Leaf instances move with `leafFn` (default `fn`): a leaf extends a few cm past its base, so callers that must
+   * keep leaf tips inside a footprint pass a clamp inset by that much.
+   */
+  confine(m: { bark: number; foliage: number; clumps: number; leaves: number }, fn: (p: V) => void, leafFn: (p: V) => void = fn): void {
     this.bark.mapFrom(m.bark, (p) => { fn(p); p.y = Math.max(p.y, 0); });
     this.foliage.mapFrom(m.foliage, (p) => { fn(p); p.y = Math.max(p.y, 0.02); });
+    this.clumps.mapFrom(m.clumps, (p) => { fn(p); p.y = Math.max(p.y, 0.02); });
+    this.leaves.mapFrom(m.leaves, (p) => { leafFn(p); p.y = Math.max(p.y, 0.15); }); // a leaf hangs up to 12 cm below its base
   }
 
   tube(points: V[], radii: number[], sides: number, color: THREE.Color): void {
@@ -173,7 +184,7 @@ export class TreeKit {
   }
 
   get triangles(): number {
-    return this.bark.triangles + this.foliage.triangles;
+    return this.bark.triangles + this.foliage.triangles + this.clumps.triangles + this.leaves.count * LEAF_TRIANGLES;
   }
 }
 

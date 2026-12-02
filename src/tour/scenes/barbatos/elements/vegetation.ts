@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { TreeKit } from "@/tour/engine/procedural-trees/builder";
+import { createVolumeMaterials } from "@/tour/engine/procedural-trees/foliage-material";
 import { createTreeMaterials } from "@/tour/engine/procedural-trees/materials";
 import { rng } from "@/tour/engine/textures";
 import type { SceneElement } from "@/tour/types";
@@ -15,10 +16,10 @@ import { youngTree } from "./trees/young";
 // jitter de ancho es chico para que el follaje no pase el muro; el de alto da la silueta despareja.
 const POPLAR = {
   footprint: { x: 1.0, alongWall: 1.3, backWallGap: 0.5 }, // huella elíptica real del follaje (semiejes, m)
-  lift: 0.3, seed: 5, heightJitter: 0.15, trunkRadius: 0.07, limbs: 20, leaf: 0.32,
+  lift: 0.3, seed: 5, heightJitter: 0.15, trunkRadius: 0.07, limbs: 20,
 };
 // fila del muro del fondo: columnas finas; la huella del follaje es `reach`·radio del layout
-const WALL_ROW = { reach: 1.26, trunkRadius: 0.04, limbs: 12, leaf: 0.22 };
+const WALL_ROW = { reach: 1.26, trunkRadius: 0.04, limbs: 12 };
 const SAPLING = { trunkRadius: 0.06, crownRadius: 0.22, limbs: 9, startFrac: 1 / 3, leaf: 0.2 };
 const TALL = { trunkRadius: 0.075, limbs: 10, startFrac: 0.4, twigs: 3, leaf: 0.4 };
 const WILLOW = { trunkRadius: 0.11, trunkHeight: 1.2, crownY: 2.6, reach: 1, hangTo: 0.5, skirt: { scale: 0.7 } };
@@ -74,13 +75,13 @@ export const vegetation: SceneElement<BarbatosLayout> = {
     }
     for (const w of v.wallRow) {
       const r = w.radius * WALL_ROW.reach;
-      column(kit, R, d, { x: w.x, z: w.z, top: POPLAR.lift + w.height, rx: r, rz: r, limbs: WALL_ROW.limbs, trunkRadius: WALL_ROW.trunkRadius, leaf: WALL_ROW.leaf });
+      column(kit, R, d, { x: w.x, z: w.z, top: POPLAR.lift + w.height, rx: r, rz: r, limbs: WALL_ROW.limbs, trunkRadius: WALL_ROW.trunkRadius });
     }
     const J = rng(POPLAR.seed);
     for (const p of v.poplars) {
       const h = p.height * (1 - POPLAR.heightJitter + 2 * POPLAR.heightJitter * J());
       const { rx, rz } = poplarFootprint(l, p.z);
-      column(kit, R, d, { x: p.x, z: p.z, top: POPLAR.lift + h, rx, rz, limbs: POPLAR.limbs, trunkRadius: POPLAR.trunkRadius, leaf: POPLAR.leaf });
+      column(kit, R, d, { x: p.x, z: p.z, top: POPLAR.lift + h, rx, rz, limbs: POPLAR.limbs, trunkRadius: POPLAR.trunkRadius });
     }
     for (const t of v.willows) {
       willow(kit, R, d, { x: t.x, z: t.z, trunkRadius: WILLOW.trunkRadius, trunkHeight: WILLOW.trunkHeight, crownY: WILLOW.crownY, reach: WILLOW.reach, hangTo: WILLOW.hangTo, footprint: WILLOW.skirt.scale * 2.2 });
@@ -103,6 +104,17 @@ export const vegetation: SceneElement<BarbatosLayout> = {
     bark.name = "bark";
     foliage.name = "foliage";
     g.add(bark, foliage);
+    // volumetric crowns (poplar, willow): lumpy clumps in one mesh and small leaves as one InstancedMesh
+    const vol = createVolumeMaterials(tier !== "low");
+    const clumps = new THREE.Mesh(kit.clumps.geometry(), vol.clumps);
+    clumps.name = "clumps";
+    g.add(clumps);
+    if (kit.leaves.count > 0) {
+      const leaves = kit.leaves.mesh(vol.leaves);
+      leaves.name = "leaves";
+      leaves.userData.noShadow = true; // tiny leaves: no shadow casting or receiving (cheap; the clumps carry the shading)
+      g.add(leaves);
+    }
     return g;
   },
 };

@@ -11,7 +11,24 @@ export const GOLDEN = Math.PI * (3 - Math.sqrt(5));
  * Medium: about half the limbs/sprays/strands. Low: coarser branching, fewer but larger leaves, thinner tubes
  * (still real 3D, no cards). The number of meshes never changes with the tier: bark and foliage are one mesh each.
  */
+/**
+ * Volumetric crown detail per tier (poplar and willow, see crown.ts): closed noise-displaced clumps plus small
+ * instanced leaves. High: fine clumps, the most leaves. Medium: coarser clumps, about half the leaf instances.
+ * Low: coarse clumps only, no instanced leaves (cheap).
+ */
+export type CrownDetail = {
+  sub: 0 | 1 | 2; // icosphere subdivisions of the visible clumps (20 / 80 / 320 triangles)
+  coreSub: 0 | 1 | 2; // same for the interior core clumps of a column
+  levels: number; // poplar: clump levels along the leader
+  ring: number; // poplar: clumps per level around the leader
+  leaves: number; // leaf instances per visible clump (0 = none)
+  drapes: number; // willow: hanging masses per limb
+  strands: number; // willow: whips per tree
+  strandLeaves: number; // willow: leaf instances per whip
+};
+
 export type TierDetail = {
+  crown: CrownDetail;
   density: number; // multiplier on limb and spray counts (species base counts are the high values)
   sides: { trunk: number; limb: number; twig: number }; // radial segments of the tubes
   segs: number; // segments along a limb
@@ -26,9 +43,9 @@ export type TierDetail = {
 };
 
 export const TREE_DETAIL = {
-  high: { density: 1, sides: { trunk: 7, limb: 4, twig: 3 }, segs: 3, sprays: 4, leaves: 5, leafScale: 1, strands: 60, strandLeaves: 9, blades: 14, bladeRows: 7, leafShadows: true },
-  medium: { density: 0.6, sides: { trunk: 6, limb: 3, twig: 3 }, segs: 2, sprays: 3, leaves: 4, leafScale: 1.3, strands: 34, strandLeaves: 6, blades: 9, bladeRows: 5, leafShadows: true },
-  low: { density: 0.36, sides: { trunk: 5, limb: 3, twig: 3 }, segs: 2, sprays: 2, leaves: 3, leafScale: 1.5, strands: 16, strandLeaves: 3, blades: 6, bladeRows: 4, leafShadows: false },
+  high: { crown: { sub: 1, coreSub: 0, levels: 10, ring: 2, leaves: 40, drapes: 4, strands: 110, strandLeaves: 18 }, density: 1, sides: { trunk: 7, limb: 4, twig: 3 }, segs: 3, sprays: 4, leaves: 5, leafScale: 1, strands: 60, strandLeaves: 9, blades: 14, bladeRows: 7, leafShadows: true },
+  medium: { crown: { sub: 1, coreSub: 0, levels: 5, ring: 2, leaves: 38, drapes: 3, strands: 60, strandLeaves: 10 }, density: 0.6, sides: { trunk: 6, limb: 3, twig: 3 }, segs: 2, sprays: 3, leaves: 4, leafScale: 1.3, strands: 34, strandLeaves: 6, blades: 9, bladeRows: 5, leafShadows: true },
+  low: { crown: { sub: 0, coreSub: 0, levels: 4, ring: 2, leaves: 0, drapes: 2, strands: 20, strandLeaves: 0 }, density: 0.36, sides: { trunk: 5, limb: 3, twig: 3 }, segs: 2, sprays: 2, leaves: 3, leafScale: 1.5, strands: 16, strandLeaves: 3, blades: 6, bladeRows: 4, leafShadows: false },
 } as const satisfies Record<QualityTier, TierDetail>;
 
 export const BARK = new THREE.Color("#6b645a");

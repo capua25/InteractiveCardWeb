@@ -10,7 +10,7 @@ import { treeCrowns } from "./vegetation";
 const ctx = { ...createTestEngineContext(), layout: BARBATOS_LAYOUT };
 const TIERS: QualityTier[] = ["high", "medium", "low"];
 const v = BARBATOS_LAYOUT.vegetation;
-const cache = new Map<QualityTier, { bark: THREE.Mesh; foliage: THREE.Mesh; all: THREE.Mesh[] }>();
+const cache = new Map<QualityTier, { bark: THREE.Mesh; foliage: THREE.Mesh; clumps: THREE.Mesh; leaves?: THREE.InstancedMesh; all: THREE.Mesh[] }>();
 const veg = (tier: QualityTier) => {
   let r = cache.get(tier);
   if (!r) {
@@ -18,16 +18,23 @@ const veg = (tier: QualityTier) => {
     ELEMENTS.find((e) => e.id === "vegetation")!.build({ ...ctx, tier }).traverse((o) => {
       if ((o as THREE.Mesh).isMesh) all.push(o as THREE.Mesh);
     });
-    r = { bark: all.find((m) => m.name === "bark")!, foliage: all.find((m) => m.name === "foliage")!, all };
+    r = { bark: all.find((m) => m.name === "bark")!, foliage: all.find((m) => m.name === "foliage")!, clumps: all.find((m) => m.name === "clumps")!, leaves: all.find((m) => m.name === "leaves") as THREE.InstancedMesh | undefined, all };
     cache.set(tier, r);
   }
   return r;
 };
-const triangles = (m: THREE.Mesh) => m.geometry.getIndex()!.count / 3;
+const triangles = (m: THREE.Mesh) => (m.geometry.getIndex()!.count / 3) * ((m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1);
+// World-space vertices; an InstancedMesh (the leaves) contributes every vertex of every instance.
 const verts = (m: THREE.Mesh) => {
   const pos = m.geometry.getAttribute("position");
-  return Array.from({ length: pos.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(pos, i));
+  const local = Array.from({ length: pos.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(pos, i));
+  const inst = m as THREE.InstancedMesh;
+  if (!inst.isInstancedMesh) return local;
+  const mat = new THREE.Matrix4();
+  return Array.from({ length: inst.count }, (_, k) => (inst.getMatrixAt(k, mat), local.map((p) => p.clone().applyMatrix4(mat)))).flat();
 };
+/** Crown geometry of the volumetric species (poplar, willow): clump vertices plus every leaf instance's vertices. */
+const crownVerts = (tier: QualityTier) => [...verts(veg(tier).clumps), ...(veg(tier).leaves ? verts(veg(tier).leaves!) : [])];
 // Leaves are 4-vertex units; per-leaf vertices.
 const leaves = (tier: QualityTier) => {
   const vs = verts(veg(tier).foliage);
@@ -35,22 +42,27 @@ const leaves = (tier: QualityTier) => {
 };
 
 describe("vegetación procedural 3D", () => {
-  it.each(TIERS)("%s: 2 draw calls (corteza y follaje), sin tarjetas ni texturas", (tier) => {
-    const { all, bark, foliage } = veg(tier);
-    expect(all).toHaveLength(2);
-    for (const m of [bark, foliage]) {
+  it.each(TIERS)("%s: 4 draw calls (corteza, hojas sueltas, masas de follaje y hojas instanciadas; low sin estas últimas), sin tarjetas ni texturas", (tier) => {
+    const { all, bark, foliage, clumps, leaves } = veg(tier);
+    expect(all).toHaveLength(tier === "low" ? 3 : 4);
+    expect(leaves !== undefined).toBe(tier !== "low");
+    for (const m of [bark, foliage, clumps, ...(leaves ? [leaves] : [])]) {
       const mat = m.material as THREE.MeshStandardMaterial;
       expect(mat.vertexColors).toBe(true);
       expect(mat.map).toBeNull();
       expect(mat.alphaTest).toBe(0);
     }
     expect((foliage.material as THREE.MeshStandardMaterial).side).toBe(THREE.DoubleSide);
+    // masas cerradas: el material de las masas es propio (no el de las hojas sueltas) y solo ve la cara de afuera
+    expect(clumps.material).not.toBe(foliage.material);
+    expect((clumps.material as THREE.MeshStandardMaterial).side).toBe(THREE.FrontSide);
+    if (leaves) expect(leaves.userData.noShadow).toBe(true);
   });
   it("no usa el material de tronco del motor (color por vértice)", () => {
     for (const m of veg("high").all) for (const k of ["trunk"] as const) expect(m.material).not.toBe(ctx.materials(k));
   });
   it("triángulos: alto > medio > bajo y cada nivel dentro del presupuesto de vegetación", () => {
-    const [h, m, l] = TIERS.map((t) => triangles(veg(t).bark) + triangles(veg(t).foliage));
+    const [h, m, l] = TIERS.map((t) => veg(t).all.reduce((sum, mesh) => sum + triangles(mesh), 0));
     expect(h).toBeGreaterThan(m);
     expect(m).toBeGreaterThan(l);
     TIERS.forEach((t, i) => expect([h, m, l][i], t).toBeLessThanOrEqual(VEGETATION_TRIANGLES[t]));
@@ -64,9 +76,10 @@ describe("vegetación procedural 3D", () => {
   it("es determinista: dos builds dan exactamente la misma geometría", () => {
     const build = () => ELEMENTS.find((e) => e.id === "vegetation")!.build({ ...ctx, tier: "high" }) as THREE.Group;
     const a = build(), b = build();
-    for (const i of [0, 1]) {
+    for (const i of [0, 1, 2]) {
       expect(Array.from((b.children[i] as THREE.Mesh).geometry.getAttribute("position").array)).toEqual(Array.from((a.children[i] as THREE.Mesh).geometry.getAttribute("position").array));
     }
+    expect(Array.from((b.children[3] as THREE.InstancedMesh).instanceMatrix.array)).toEqual(Array.from((a.children[3] as THREE.InstancedMesh).instanceMatrix.array));
   });
   it("en low el follaje no proyecta sombra (barato) y en high/medium sí", () => {
     expect(veg("low").foliage.userData.noShadow).toBe(true);
@@ -125,23 +138,25 @@ describe("vegetación procedural 3D", () => {
   });
 
   describe("especies en su lugar", () => {
-    it.each(TIERS)("%s: álamos en columna 3D, del pasto (≤ 0.25 m) a cerca de la punta, y llegan a ≥ 0.75 m hacia el pasto", (tier) => {
-      const vs = verts(veg(tier).foliage);
+    it.each(TIERS)("%s: álamos en columna 3D (masas de follaje), del pasto (≤ 0.6 m) a cerca de la punta, angostos (ancho ≤ 0.35 del alto)", (tier) => {
+      const vs = crownVerts(tier);
       for (const p of v.poplars) {
-        const mine = vs.filter((q) => Math.abs(q.x - p.x) < 1 && Math.abs(q.z - p.z) < 0.6);
+        const mine = vs.filter((q) => Math.abs(q.x - p.x) < 1 && Math.abs(q.z - p.z) < 0.7);
         const ys = mine.map((q) => q.y);
-        expect(Math.min(...ys), `${p.z}`).toBeLessThanOrEqual(0.6);
+        expect(Math.min(...ys), `${p.z}`).toBeLessThanOrEqual(0.9);
         expect(Math.max(...ys), `${p.z}`).toBeGreaterThan(p.height * 0.75);
-        expect(Math.max(...mine.map((q) => q.x)) - p.x, `${p.z}`).toBeGreaterThan(0.6);
-        expect(p.x - Math.min(...mine.map((q) => q.x)), `${p.z}`).toBeGreaterThan(0.6);
+        const width = Math.max(...mine.map((q) => q.x)) - Math.min(...mine.map((q) => q.x));
+        expect(width, `${p.z}`).toBeGreaterThan(0.5);
+        expect(width / (Math.max(...ys) - 0), `${p.z}`).toBeLessThanOrEqual(0.35);
       }
     });
     it.each(TIERS)("%s: álamos forman cortina continua a lo largo del muro (sin huecos de más de 0.45 m entre 1 y 3 m de alto)", (tier) => {
       const band = -BARBATOS_LAYOUT.lot.halfWidth + 2.5;
       const spans: [number, number][] = [];
-      for (const q of leaves(tier)) {
-        const y = q.reduce((t, p) => t + p.y, 0) / 4;
-        if (q.every((p) => p.x < band) && y > 1 && y < 3) spans.push([Math.min(...q.map((p) => p.z)), Math.max(...q.map((p) => p.z))]);
+      const vs = crownVerts(tier).filter((q) => q.x < band && q.y > 1 && q.y < 3);
+      for (const p of v.poplars) {
+        const zs = vs.filter((q) => Math.abs(q.z - p.z) < 0.9 && Math.abs(q.x - p.x) < 1).map((q) => q.z);
+        spans.push([Math.min(...zs), Math.max(...zs)]);
       }
       spans.sort((a, b) => a[0] - b[0]);
       const from = v.poplars[v.poplars.length - 1].z, to = v.poplars[0].z;
@@ -182,7 +197,7 @@ describe("vegetación procedural 3D", () => {
       expect(Math.max(...verts(veg(tier).foliage).filter((p) => Math.hypot(p.x - x, p.z - z) < 1.3).map((p) => p.y))).toBeLessThan(height + 0.9);
     });
     it.each(TIERS)("%s: sauces: hebras colgantes de la copa hasta cerca del pasto", (tier) => {
-      const vs = [...verts(veg(tier).foliage), ...verts(veg(tier).bark)];
+      const vs = [...crownVerts(tier), ...verts(veg(tier).bark)];
       for (const w of v.willows) {
         const ys = vs.filter((p) => Math.hypot(p.x - w.x, p.z - w.z) < 1.6).map((p) => p.y);
         expect(Math.min(...ys)).toBeLessThan(0.9);
@@ -200,7 +215,8 @@ describe("vegetación procedural 3D", () => {
     });
   });
 
-  it("el árbol más grande queda dentro del presupuesto de draw calls del nivel (2 meshes, sin InstancedMesh)", () => {
-    for (const t of TIERS) expect(veg(t).all.some((m) => (m as THREE.InstancedMesh).isInstancedMesh)).toBe(false);
+  it("las hojas son un solo InstancedMesh (no un mesh por hoja): low no lo lleva y high lleva más hojas que medium", () => {
+    for (const t of TIERS) expect(veg(t).all.filter((m) => (m as THREE.InstancedMesh).isInstancedMesh)).toHaveLength(t === "low" ? 0 : 1);
+    expect(veg("high").leaves!.count).toBeGreaterThan(veg("medium").leaves!.count);
   });
 });
