@@ -701,6 +701,47 @@ describe("createViewer: niveles de calidad", () => {
   });
 });
 
+describe("contenido tardío (árboles GLB)", () => {
+  const withLate = (late: Promise<void>) => {
+    const build = scene.build;
+    scene.build = (ctx) => {
+      const built = build(ctx);
+      const trees = new THREE.Group();
+      trees.userData.whenLoaded = late;
+      built.root.add(trees);
+      return built;
+    };
+  };
+  it("dibuja una vez más cuando llegan y marca data-late-content pending -> ready", async () => {
+    let done!: () => void;
+    withLate(new Promise<void>((r) => (done = r)));
+    createViewer(container, scene, quality, { onContextLost, deps });
+    const canvas = container.querySelector("canvas")!;
+    expect(canvas.dataset.lateContent).toBe("pending");
+    const before = renderer.render.mock.calls.length;
+    done();
+    await vi.waitFor(() => expect(canvas.dataset.lateContent).toBe("ready"));
+    expect(renderer.render.mock.calls.length).toBe(before + 1);
+  });
+  it("no dibuja si el visor ya se destruyó, y sin contenido tardío no marca nada", async () => {
+    let done!: () => void;
+    withLate(new Promise<void>((r) => (done = r)));
+    const viewer = createViewer(container, scene, quality, { onContextLost, deps });
+    const canvas = container.querySelector("canvas")!;
+    viewer.dispose();
+    const before = renderer.render.mock.calls.length;
+    done();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(renderer.render.mock.calls.length).toBe(before);
+    expect(canvas.dataset.lateContent).toBe("pending");
+  });
+  it("sin contenido tardío no hay data-late-content", () => {
+    createViewer(container, scene, quality, { onContextLost, deps });
+    expect(container.querySelector("canvas")!.dataset.lateContent).toBeUndefined();
+  });
+});
+
 describe("clampPan", () => {
   const bounds = { min: [-2, 0, -2], max: [2, 3, 2] } as const;
 

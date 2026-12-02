@@ -65,13 +65,15 @@ describe("addBlade", () => {
 });
 
 describe("TreeKit", () => {
-  it("records tube paths, counts triangles of both buffers and confines new vertices to an ellipse", () => {
+  it("counts the triangles of both buffers and confines new vertices to an ellipse, lifted above the grass", () => {
     const k = new TreeKit();
     const m = k.mark();
-    k.tube([V(0, 0, 0), V(3, 1, 0)], [0.1, 0.05], 4, col);
-    expect(k.paths).toHaveLength(1);
+    addTube(k.bark, [V(0, -0.5, 0), V(3, 1, 0)], [0.1, 0.05], 4, col);
     k.confine(m, ellipseClamp(0, 0, 1, 2));
-    for (let i = 0; i < k.bark.vertices; i++) expect((k.bark.pos[3 * i] / 1) ** 2 + (k.bark.pos[3 * i + 2] / 2) ** 2).toBeLessThanOrEqual(1);
+    for (let i = 0; i < k.bark.vertices; i++) {
+      expect((k.bark.pos[3 * i] / 1) ** 2 + (k.bark.pos[3 * i + 2] / 2) ** 2).toBeLessThanOrEqual(1);
+      expect(k.bark.pos[3 * i + 1]).toBeGreaterThanOrEqual(0);
+    }
     expect(k.triangles).toBe(k.bark.triangles + k.foliage.triangles);
   });
 });

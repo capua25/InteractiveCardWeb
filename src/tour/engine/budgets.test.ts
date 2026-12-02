@@ -15,7 +15,7 @@ describe("TIER_BUDGETS", () => {
 
   it("low es liviano de verdad para un teléfono: pocos draw calls, pocos triángulos, pocas texturas", () => {
     expect(TIER_BUDGETS.low.drawCalls).toBeLessThanOrEqual(90);
-    expect(TIER_BUDGETS.low.triangles).toBeLessThanOrEqual(40_000);
+    expect(TIER_BUDGETS.low.triangles).toBeLessThanOrEqual(100_000); // era 40 000 antes de los árboles ez-tree (ver budgets.ts)
     expect(TIER_BUDGETS.low.textureMB).toBeLessThanOrEqual(5);
   });
 

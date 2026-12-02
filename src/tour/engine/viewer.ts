@@ -263,6 +263,20 @@ export function createViewer(
     undo.push(() => rig.dispose());
 
     let disposed = false;
+    // Contenido que llega después del montaje (los árboles son GLB): cada pieza avisa con `userData.whenLoaded` y
+    // el visor, que dibuja a pedido, dibuja una vez más cuando llega. `data-late-content` = pending | ready.
+    const late: Promise<unknown>[] = [];
+    root.traverse((o) => {
+      if (o.userData.whenLoaded) late.push(o.userData.whenLoaded as Promise<unknown>);
+    });
+    if (late.length > 0) {
+      canvas.dataset.lateContent = "pending";
+      void Promise.all(late).then(() => {
+        if (disposed) return;
+        canvas.dataset.lateContent = "ready";
+        render();
+      });
+    }
     const controller: ViewerHandle = {
       setView,
       hasCurtains: rig.available,

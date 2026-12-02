@@ -1,0 +1,260 @@
+{
+ "generator": "scripts/trees/generate.mjs",
+ "library": "@dgreenheck/ez-tree (MIT)",
+ "variants": {
+  "poplar-full-1": {
+   "species": "poplar",
+   "tier": "full",
+   "seed": 101,
+   "bytes": 413452,
+   "triangles": 9900,
+   "branchTriangles": 4020,
+   "leafTriangles": 5880,
+   "radius": 0.181
+  },
+  "poplar-full-2": {
+   "species": "poplar",
+   "tier": "full",
+   "seed": 202,
+   "bytes": 413460,
+   "triangles": 9900,
+   "branchTriangles": 4020,
+   "leafTriangles": 5880,
+   "radius": 0.1822
+  },
+  "poplar-full-3": {
+   "species": "poplar",
+   "tier": "full",
+   "seed": 303,
+   "bytes": 413456,
+   "triangles": 9900,
+   "branchTriangles": 4020,
+   "leafTriangles": 5880,
+   "radius": 0.1726
+  },
+  "poplar-light-1": {
+   "species": "poplar",
+   "tier": "light",
+   "seed": 101,
+   "bytes": 151460,
+   "triangles": 3676,
+   "branchTriangles": 1836,
+   "leafTriangles": 1840,
+   "radius": 0.2327
+  },
+  "poplar-light-2": {
+   "species": "poplar",
+   "tier": "light",
+   "seed": 202,
+   "bytes": 151464,
+   "triangles": 3676,
+   "branchTriangles": 1836,
+   "leafTriangles": 1840,
+   "radius": 0.1807
+  },
+  "poplar-light-3": {
+   "species": "poplar",
+   "tier": "light",
+   "seed": 303,
+   "bytes": 151460,
+   "triangles": 3676,
+   "branchTriangles": 1836,
+   "leafTriangles": 1840,
+   "radius": 0.1893
+  },
+  "poplar-lite-1": {
+   "species": "poplar",
+   "tier": "lite",
+   "seed": 101,
+   "bytes": 56508,
+   "triangles": 1320,
+   "branchTriangles": 696,
+   "leafTriangles": 624,
+   "radius": 0.2274
+  },
+  "poplar-lite-2": {
+   "species": "poplar",
+   "tier": "lite",
+   "seed": 202,
+   "bytes": 56512,
+   "triangles": 1320,
+   "branchTriangles": 696,
+   "leafTriangles": 624,
+   "radius": 0.2441
+  },
+  "poplar-lite-3": {
+   "species": "poplar",
+   "tier": "lite",
+   "seed": 303,
+   "bytes": 56512,
+   "triangles": 1320,
+   "branchTriangles": 696,
+   "leafTriangles": 624,
+   "radius": 0.2405
+  },
+  "broadleaf-full-1": {
+   "species": "broadleaf",
+   "tier": "full",
+   "seed": 777,
+   "bytes": 172432,
+   "triangles": 4300,
+   "branchTriangles": 1880,
+   "leafTriangles": 2420,
+   "radius": 0.3818
+  },
+  "broadleaf-full-2": {
+   "species": "broadleaf",
+   "tier": "full",
+   "seed": 888,
+   "bytes": 172424,
+   "triangles": 4300,
+   "branchTriangles": 1880,
+   "leafTriangles": 2420,
+   "radius": 0.3477
+  },
+  "broadleaf-full-3": {
+   "species": "broadleaf",
+   "tier": "full",
+   "seed": 999,
+   "bytes": 172428,
+   "triangles": 4300,
+   "branchTriangles": 1880,
+   "leafTriangles": 2420,
+   "radius": 0.336
+  },
+  "broadleaf-light-1": {
+   "species": "broadleaf",
+   "tier": "light",
+   "seed": 777,
+   "bytes": 82708,
+   "triangles": 2176,
+   "branchTriangles": 1280,
+   "leafTriangles": 896,
+   "radius": 0.3265
+  },
+  "broadleaf-light-2": {
+   "species": "broadleaf",
+   "tier": "light",
+   "seed": 888,
+   "bytes": 82712,
+   "triangles": 2176,
+   "branchTriangles": 1280,
+   "leafTriangles": 896,
+   "radius": 0.3167
+  },
+  "broadleaf-light-3": {
+   "species": "broadleaf",
+   "tier": "light",
+   "seed": 999,
+   "bytes": 82716,
+   "triangles": 2176,
+   "branchTriangles": 1280,
+   "leafTriangles": 896,
+   "radius": 0.3692
+  },
+  "broadleaf-lite-1": {
+   "species": "broadleaf",
+   "tier": "lite",
+   "seed": 777,
+   "bytes": 37028,
+   "triangles": 924,
+   "branchTriangles": 564,
+   "leafTriangles": 360,
+   "radius": 0.3651
+  },
+  "broadleaf-lite-2": {
+   "species": "broadleaf",
+   "tier": "lite",
+   "seed": 888,
+   "bytes": 37020,
+   "triangles": 924,
+   "branchTriangles": 564,
+   "leafTriangles": 360,
+   "radius": 0.399
+  },
+  "broadleaf-lite-3": {
+   "species": "broadleaf",
+   "tier": "lite",
+   "seed": 999,
+   "bytes": 37020,
+   "triangles": 924,
+   "branchTriangles": 564,
+   "leafTriangles": 360,
+   "radius": 0.3916
+  },
+  "willow-full-1": {
+   "species": "willow",
+   "tier": "full",
+   "seed": 31,
+   "bytes": 484476,
+   "triangles": 12616,
+   "branchTriangles": 6856,
+   "leafTriangles": 5760,
+   "radius": 0.5044
+  },
+  "willow-full-2": {
+   "species": "willow",
+   "tier": "full",
+   "seed": 47,
+   "bytes": 484480,
+   "triangles": 12616,
+   "branchTriangles": 6856,
+   "leafTriangles": 5760,
+   "radius": 0.4467
+  },
+  "willow-light-1": {
+   "species": "willow",
+   "tier": "light",
+   "seed": 31,
+   "bytes": 260840,
+   "triangles": 6576,
+   "branchTriangles": 3504,
+   "leafTriangles": 3072,
+   "radius": 0.5488
+  },
+  "willow-light-2": {
+   "species": "willow",
+   "tier": "light",
+   "seed": 47,
+   "bytes": 260828,
+   "triangles": 6576,
+   "branchTriangles": 3504,
+   "leafTriangles": 3072,
+   "radius": 0.4743
+  },
+  "willow-lite-1": {
+   "species": "willow",
+   "tier": "lite",
+   "seed": 31,
+   "bytes": 87244,
+   "triangles": 2122,
+   "branchTriangles": 1002,
+   "leafTriangles": 1120,
+   "radius": 0.6238
+  },
+  "willow-lite-2": {
+   "species": "willow",
+   "tier": "lite",
+   "seed": 47,
+   "bytes": 87280,
+   "triangles": 2122,
+   "branchTriangles": 1002,
+   "leafTriangles": 1120,
+   "radius": 0.5169
+  }
+ },
+ "textures": {
+  "leaf-ash": {
+   "bytes": 39552,
+   "size": 512
+  },
+  "bark-birch": {
+   "bytes": 51424,
+   "size": 512
+  },
+  "bark-oak": {
+   "bytes": 74956,
+   "size": 512
+  }
+ }
+}
