@@ -3,14 +3,6 @@
 // Each species comes in tiers: `full` (high), `light` (medium) and `lite` (low; also the neighbours' tree line).
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const derive = (base, patch) => {
-  const o = clone(base);
-  for (const [k, v] of Object.entries(patch)) {
-    if (v && typeof v === "object" && !Array.isArray(v)) o[k] = { ...o[k], ...v };
-    else o[k] = v;
-  }
-  return o;
-};
 const withBranch = (base, branch, leaves = {}) => ({ ...clone(base), branch: { ...clone(base.branch), ...branch }, leaves: { ...clone(base.leaves), ...leaves } });
 
 // ---- Lombardy-like poplar: dense columnar crown, 4.3 to 4.9 m in the scene.

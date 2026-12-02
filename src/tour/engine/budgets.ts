@@ -8,25 +8,29 @@
 // Máximos medidos (Afuera casi siempre): high 115 calls / 186 344 tri / 4.6 MB; medium 115 / 100 188 / 3.6; low 70 / 31 911 / 3.6.
 // Con los árboles jóvenes ralos y la línea de árboles de los vecinos (T2 de odd/tasks/tour-model-geometry-and-volumetric-trees.md):
 // high 115 / 167 628 / 4.6; medium 115 / 105 936 / 3.6; low 70 / 34 055 / 3.6.
+// Con los árboles ez-tree (GLB, T3 de ese mismo documento; medidos con ?quality= fijo, esperando a que lleguen los GLB,
+// Chromium + SwiftShader, Pixel 7 y escritorio 1280x800, Afuera / Adentro / caminando): high 121 calls / 841 636 tri,
+// medium 121 / 369 674, low 74 / 78 487. Las texturas de los árboles (3 webp de 512 px, ~4 MB en GPU) no entran en
+// `textureMB`, que cuenta solo las del motor.
 import type { QualityTier } from "../types";
 
 export type TierBudget = { drawCalls: number; triangles: number; textureMB: number };
 
 export const TIER_BUDGETS: Record<QualityTier, TierBudget> = {
-  high: { drawCalls: 132, triangles: 201_000, textureMB: 5.5 },
-  medium: { drawCalls: 132, triangles: 130_000, textureMB: 4.2 },
-  low: { drawCalls: 81, triangles: 39_500, textureMB: 4.2 },
+  high: { drawCalls: 140, triangles: 968_000, textureMB: 5.5 },
+  medium: { drawCalls: 140, triangles: 425_000, textureMB: 4.2 },
+  low: { drawCalls: 86, triangles: 90_300, textureMB: 4.2 },
 };
 
-// Parte de `triangles` que puede usar la vegetación procedural del parque (corteza, hojas sueltas de fotinia y formio y
-// hojas instanciadas de los árboles jóvenes, ver elements/vegetation.ts): lo mide vegetation.test.ts sobre la geometría
-// (una geometría, sin contar la pasada de sombras). Alto > medio > bajo; el resto del presupuesto es del edificio.
-// Medido: alto 52k (corteza 21k, hojas 27k), medio 25.5k, bajo 9.7k. Árboles jóvenes ralos, como en las fotos (el
-// prototipo de copas volumétricas llegaba a 157k / 72k / 16k).
-export const VEGETATION_TRIANGLES: Record<QualityTier, number> = { high: 56_000, medium: 28_000, low: 10_500 };
+// Parte de `triangles` que puede usar la vegetación del parque: los árboles ez-tree (GLB, ver scripts/trees y
+// elements/trees/plan.ts) más las hojas sueltas de los formios; la mide vegetation.test.ts sobre la geometría (una geometría,
+// sin contar la pasada de sombras). Alto > medio > bajo; el resto del presupuesto es del edificio.
+// Medido: alto 354 852, medio 144 116, bajo 37 576 (+ ~15 %).
+export const VEGETATION_TRIANGLES: Record<QualityTier, number> = { high: 408_000, medium: 166_000, low: 43_500 };
 
 // Lo mismo para las lavandas del frente (todas las matas instanciadas: triángulos de una mata × cantidad), lo mide elements.test.ts.
 export const LAVENDER_TRIANGLES: Record<QualityTier, number> = { high: 11_000, medium: 6_000, low: 3_200 };
 
-// Línea de árboles maduros de los vecinos, afuera del muro perimetral (elements/backdrop.ts): lo mide backdrop.test.ts.
-export const BACKDROP_TRIANGLES: Record<QualityTier, number> = { high: 29_000, medium: 22_000, low: 3_500 };
+// Línea de árboles de los vecinos, pegada al muro perimetral por fuera (elements/backdrop.ts, ez-tree): lo mide backdrop.test.ts.
+// Medido: alto 62 172, medio 29 502, bajo 19 668 (+ ~15 %).
+export const BACKDROP_TRIANGLES: Record<QualityTier, number> = { high: 71_500, medium: 34_000, low: 22_700 };
