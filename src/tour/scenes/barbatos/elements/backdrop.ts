@@ -13,13 +13,13 @@ import type { BarbatosLayout } from "../layout";
 // no shadows. Everything stays outside the wall, so walk colliders (which come from the layout) are untouched.
 
 const SEED = 41;
-const GREENS = ["#22381f", "#2a4527", "#1f3524", "#335229", "#3b5a2e", "#2c4a2e", "#44602f", "#2f4d2a", "#4f7a3a", "#5a8240", "#46702f"].map((c) => new THREE.Color(c));
+const GREENS = ["#3b5f2c", "#456b31", "#4f7a37", "#5b8640", "#3a5a2c", "#2f4d28", "#66903f", "#547a38", "#6a9444", "#4a7233", "#718f45"].map((c) => new THREE.Color(c));
 const TRUNK = new THREE.Color("#4b4036");
 
 type Detail = { clumps: number; sub: 0 | 1; sides: number };
 const DETAIL: Record<QualityTier, Detail> = {
-  high: { clumps: 6, sub: 1, sides: 5 },
-  medium: { clumps: 4, sub: 1, sides: 4 },
+  high: { clumps: 8, sub: 1, sides: 5 },
+  medium: { clumps: 6, sub: 1, sides: 4 },
   low: { clumps: 3, sub: 0, sides: 4 },
 };
 
@@ -41,8 +41,8 @@ export const backdrop: SceneElement<BarbatosLayout> = {
 
     const canopy = new MeshBuffers(), trunks = new MeshBuffers();
     for (const s of spots) {
-      const h = 8 + 7 * R();
-      const rx = 4.2 + 2.6 * R(), ry = 0.5 * h; // wide, deep canopies that overlap their neighbours: a continuous mass, trunks hidden
+      const h = 6.5 + 5.5 * R() + (R() < 0.12 ? 3 * R() : 0); // mostly 6.5 to 12 m, the odd taller one
+      const rx = 3.4 + 2.2 * R(), ry = 0.5 * h; // wide, deep canopies that overlap their neighbours: a continuous mass, trunks hidden
       const centre = new THREE.Vector3(s.x, h - ry, s.z);
       const crownRadii = new THREE.Vector3(rx, ry, rx);
       addTube(trunks, [new THREE.Vector3(s.x, 0, s.z), new THREE.Vector3(s.x + 0.2 * (R() - 0.5), centre.y * 0.5, s.z), centre], [0.34, 0.24, 0.14], d.sides, TRUNK);
@@ -50,7 +50,7 @@ export const backdrop: SceneElement<BarbatosLayout> = {
         const u = new THREE.Vector3(R() * 2 - 1, R() * 2 - 1, R() * 2 - 1).normalize();
         const k = 0.55 * (0.5 + 0.5 * R());
         const at = centre.clone().add(new THREE.Vector3(u.x * rx * k, u.y * ry * k, u.z * rx * k));
-        const size = 0.6 * (0.8 + 0.4 * R());
+        const size = 0.5 * (0.8 + 0.4 * R());
         addClump(canopy, {
           centre: at, radii: new THREE.Vector3(rx * size, ry * size, rx * size), crown: centre, crownRadii, sub: d.sub, lump: 0.35,
           seed: Math.floor(R() * 1e6), color: GREENS[Math.floor(R() * GREENS.length)].clone().multiplyScalar(0.85 + 0.5 * R()),
@@ -58,7 +58,9 @@ export const backdrop: SceneElement<BarbatosLayout> = {
       }
     }
 
-    trunks.mapFrom(0, (p) => { p.y = Math.max(p.y, 0); }); // tube rings at the base dip a hair below the grass
+    // tube rings at the base and the lowest lumps of a canopy dip a hair below the grass
+    trunks.mapFrom(0, (p) => { p.y = Math.max(p.y, 0); });
+    canopy.mapFrom(0, (p) => { p.y = Math.max(p.y, 0); });
     const g = new THREE.Group();
     const mats = { ...createVolumeMaterials(false), ...createTreeMaterials() };
     const canopyMesh = new THREE.Mesh(canopy.geometry(), mats.clumps);

@@ -13,8 +13,8 @@ import type { QualityTier } from "../types";
 export type TierBudget = { drawCalls: number; triangles: number; textureMB: number };
 
 export const TIER_BUDGETS: Record<QualityTier, TierBudget> = {
-  high: { drawCalls: 132, triangles: 195_000, textureMB: 5.5 },
-  medium: { drawCalls: 132, triangles: 122_000, textureMB: 4.2 },
+  high: { drawCalls: 132, triangles: 201_000, textureMB: 5.5 },
+  medium: { drawCalls: 132, triangles: 130_000, textureMB: 4.2 },
   low: { drawCalls: 81, triangles: 39_500, textureMB: 4.2 },
 };
 
@@ -29,4 +29,4 @@ export const VEGETATION_TRIANGLES: Record<QualityTier, number> = { high: 56_000,
 export const LAVENDER_TRIANGLES: Record<QualityTier, number> = { high: 11_000, medium: 6_000, low: 3_200 };
 
 // Línea de árboles maduros de los vecinos, afuera del muro perimetral (elements/backdrop.ts): lo mide backdrop.test.ts.
-export const BACKDROP_TRIANGLES: Record<QualityTier, number> = { high: 22_000, medium: 15_000, low: 3_500 };
+export const BACKDROP_TRIANGLES: Record<QualityTier, number> = { high: 29_000, medium: 22_000, low: 3_500 };

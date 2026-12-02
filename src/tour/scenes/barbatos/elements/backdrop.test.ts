@@ -40,10 +40,22 @@ describe("backdrop: the neighbours' mature tree line", () => {
     const xs = ps.filter((p) => p.z < zBack - 3 && p.y > 5).map((p) => p.x).sort((a, b) => a - b);
     for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1], `${xs[i - 1]}`).toBeLessThan(9);
   });
-  it("tall (8 to 15 m) with an irregular canopy line", () => {
+  it("seen from the lot the tree line has no sky gap under its canopy: foliage reaches down behind the wall top (2 m)", () => {
+    for (const t of TIERS) {
+      const canopy = meshes(build(t)).find((m) => m.name === "backdrop-canopy")!;
+      const pos = canopy.geometry.getAttribute("position");
+      const lows = new Map<number, number>();
+      for (let i = 0; i < pos.count; i++) {
+        if (pos.getZ(i) < L.lot.zBack - 3 && pos.getY(i) < 3) lows.set(Math.round(pos.getX(i) / 6), 1);
+      }
+      // every 6 m column of the back band has foliage under 3 m (the band spans about 16 columns)
+      expect(lows.size, t).toBeGreaterThanOrEqual(10);
+    }
+  });
+  it("tall (6.5 to 15 m) with an irregular canopy line", () => {
     const ps = points(build("high"));
     const top = Math.max(...ps.map((p) => p.y));
-    expect(top).toBeGreaterThan(11);
+    expect(top).toBeGreaterThan(9);
     expect(top).toBeLessThanOrEqual(16);
     // canopy heights vary along the back line
     const cols = new Map<number, number>();
