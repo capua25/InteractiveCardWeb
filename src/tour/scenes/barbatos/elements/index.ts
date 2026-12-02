@@ -4,7 +4,6 @@ import { acUnits } from "./ac-units";
 import { annex } from "./annex";
 import { annexChimney } from "./annex-chimney";
 import { annexRoof } from "./annex-roof";
-import { backdrop } from "./backdrop";
 import { backWall } from "./back-wall";
 import { bar } from "./bar";
 import { chimney } from "./chimney";
@@ -61,7 +60,6 @@ export const ELEMENTS: readonly SceneElement<BarbatosLayout>[] = [
   park,
   firePit,
   vegetation,
-  backdrop,
   garland,
   tables,
   mannequin,

@@ -31,6 +31,3 @@ export const VEGETATION_TRIANGLES: Record<QualityTier, number> = { high: 408_000
 // Lo mismo para las lavandas del frente (todas las matas instanciadas: triángulos de una mata × cantidad), lo mide elements.test.ts.
 export const LAVENDER_TRIANGLES: Record<QualityTier, number> = { high: 11_000, medium: 6_000, low: 3_200 };
 
-// Línea de árboles de los vecinos, pegada al muro perimetral por fuera (elements/backdrop.ts, ez-tree): lo mide backdrop.test.ts.
-// Medido: alto 62 172, medio 29 502, bajo 19 668 (+ ~15 %).
-export const BACKDROP_TRIANGLES: Record<QualityTier, number> = { high: 71_500, medium: 34_000, low: 22_700 };

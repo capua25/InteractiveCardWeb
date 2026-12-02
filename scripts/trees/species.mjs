@@ -1,6 +1,6 @@
 // ez-tree option sets and the variant list for the venue trees (the approved prototype options of the session).
 // Units are ez-tree units; every variant is rescaled to a height of 1 when exported, the scene scales it to metres.
-// Each species comes in tiers: `full` (high), `light` (medium) and `lite` (low; also the neighbours' tree line).
+// Each species comes in tiers: `full` (high), `light` (medium) and `lite` (low).
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const withBranch = (base, branch, leaves = {}) => ({ ...clone(base), branch: { ...clone(base.branch), ...branch }, leaves: { ...clone(base.leaves), ...leaves } });
@@ -74,31 +74,10 @@ export const WILLOW = {
 export const WILLOW_LIGHT = withBranch(WILLOW, { children: { 0: 7, 1: 3, 2: 3 }, sections: { 0: 3, 1: 4, 2: 4, 3: 3 } }, { count: 5, size: 3.2 });
 export const WILLOW_LITE = withBranch(WILLOW, { levels: 2, children: { 0: 7, 1: 4, 2: 0 }, sections: { 0: 3, 1: 4, 2: 3, 3: 2 } }, { count: 6, size: 4.2 });
 
-// ---- Neighbours' trees behind the perimeter wall: seen from afar, so only a rounded, cheap crown.
-export const NEIGHBOUR = {
-  type: "deciduous",
-  bark: { type: "oak", tint: 0xc8c2b8, flatShading: false, textured: true, textureScale: { x: 0.5, y: 5 } },
-  branch: {
-    levels: 2,
-    angle: { 1: 62, 2: 50, 3: 0 },
-    children: { 0: 10, 1: 3, 2: 0 },
-    force: { direction: { x: 0, y: 1, z: 0 }, strength: 0.012 },
-    gnarliness: { 0: 0.05, 1: 0.1, 2: 0.08, 3: 0 },
-    length: { 0: 15, 1: 12, 2: 5, 3: 1 },
-    radius: { 0: 0.9, 1: 0.5, 2: 0.7, 3: 0.7 },
-    sections: { 0: 3, 1: 3, 2: 2, 3: 2 },
-    segments: { 0: 4, 1: 3, 2: 3, 3: 3 },
-    start: { 1: 0.12, 2: 0.3, 3: 0 },
-    taper: { 0: 0.7, 1: 0.7, 2: 0.7, 3: 0.7 },
-    twist: { 0: 0.2, 1: 0, 2: 0, 3: 0 },
-  },
-  leaves: { type: "ash", billboard: "double", angle: 45, count: 5, start: 0.1, size: 7.5, sizeVariance: 0.5, tint: 0xffffff, alphaTest: 0.5 },
-};
-export const NEIGHBOUR_LITE = withBranch(NEIGHBOUR, { children: { 0: 8, 1: 2, 2: 0 }, sections: { 0: 3, 1: 2, 2: 2, 3: 2 }, segments: { 0: 3, 1: 3, 2: 3, 3: 3 } }, { count: 3, size: 10 });
 
 /**
  * The variants to build: `id` is the GLB file name; `tier` the quality it serves; `seed` makes the shape.
- * Tiers: full = high, light = medium, lite = low (neighbours: light = high and medium, lite = low).
+ * Tiers: full = high, light = medium, lite = low.
  */
 export const VARIANTS = [];
 const add = (species, tier, options, seeds) => seeds.forEach((seed, i) => VARIANTS.push({ id: `${species}-${tier}-${i + 1}`, species, tier, seed, options }));
@@ -111,8 +90,6 @@ add("broadleaf", "lite", BROADLEAF_LITE, [777, 888, 999]);
 add("willow", "full", WILLOW, [31, 47]);
 add("willow", "light", WILLOW_LIGHT, [31, 47]);
 add("willow", "lite", WILLOW_LITE, [31, 47]);
-add("neighbour", "light", NEIGHBOUR, [5, 9]);
-add("neighbour", "lite", NEIGHBOUR_LITE, [5, 9]);
 
 export const TEXTURES = {
   // name -> source file under @dgreenheck/ez-tree/src/lib/assets, and the size of the exported webp

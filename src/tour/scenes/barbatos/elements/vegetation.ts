@@ -39,7 +39,7 @@ export function treeCrowns(l: BarbatosLayout): Crown[] {
 // Vegetación del parque. Los árboles (álamos, plantines, árboles jóvenes, sauces, fotinia) son ez-tree generados fuera
 // de línea (scripts/trees) y cargados como GLB después del montaje: el grupo nace vacío de ellos y `whenLoaded` avisa al
 // visor cuando llegan (trees/stand.ts). Los formios siguen siendo procedurales y se arman en el acto: 1 draw call.
-// Cada lugar sale del layout; fuera del muro solo hay la línea de árboles de los vecinos (backdrop.ts).
+// Cada lugar sale del layout; fuera del muro no hay árboles.
 export const vegetation: SceneElement<BarbatosLayout> = {
   id: "vegetation",
   build({ layout: l, tier }) {

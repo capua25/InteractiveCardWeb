@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { QualityTier } from "@/tour/types";
 import { BARBATOS_LAYOUT as L } from "../../layout";
 import { treeCrowns } from "../vegetation";
-import { backdropTrees, crownRadius, parkTrees, PLAN, poplarFootprint, variantsOf, type Planted } from "./plan";
+import { crownRadius, parkTrees, PLAN, poplarFootprint, variantsOf, type Planted } from "./plan";
 
 const TIERS: QualityTier[] = ["high", "medium", "low"];
 const v = L.vegetation;
@@ -86,43 +86,3 @@ describe("crowns fit the footprint the layout reserves (measured crown radius of
   });
 });
 
-describe("backdropTrees: the neighbours' trees right behind the perimeter wall", () => {
-  const { halfWidth, zBack, wallThickness } = L.lot;
-  // distance from the trunk to the wall's outer face (to its corner when the tree stands past the end of a wall)
-  const outerFace = (t: Planted) => Math.hypot(Math.max(0, Math.abs(t.x) - halfWidth - wallThickness / 2), Math.max(0, zBack - wallThickness / 2 - t.z));
-  it.each(TIERS)("%s: every trunk stands within 9 m of the wall's outer face (they floated 20 to 30 m back before) and every crown clears the wall", (tier) => {
-    const trees = backdropTrees(L, tier);
-    expect(trees.length).toBeGreaterThan(15);
-    for (const t of trees) {
-      const gap = outerFace(t);
-      expect(gap, `${t.x},${t.z}`).toBeLessThanOrEqual(9);
-      expect(gap - crownRadius(t), `${t.x},${t.z}`).toBeGreaterThan(0.3);
-    }
-  });
-  it("surrounds the lot: back and both sides, with no gap along the back wider than the crowns", () => {
-    const trees = backdropTrees(L, "high");
-    expect(trees.some((t) => t.x < -halfWidth)).toBe(true);
-    expect(trees.some((t) => t.x > halfWidth)).toBe(true);
-    const back = trees.filter((t) => t.z < zBack).map((t) => t.x).sort((a, b) => a - b);
-    expect(back[0]).toBeLessThan(-halfWidth);
-    expect(back[back.length - 1]).toBeGreaterThan(halfWidth);
-    for (let i = 1; i < back.length; i++) expect(back[i] - back[i - 1]).toBeLessThanOrEqual(8);
-  });
-  it("is tall (7.5 to 14 m) and irregular", () => {
-    const heights = backdropTrees(L, "high").map((t) => t.height);
-    expect(Math.min(...heights)).toBeGreaterThanOrEqual(7.5);
-    expect(Math.max(...heights)).toBeLessThanOrEqual(14);
-    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(2.5);
-  });
-  it("uses the light variants on high and the lite ones on medium and low, and low plants fewer", () => {
-    expect(backdropTrees(L, "high").every((t) => /^neighbour-light-\d$/.test(t.variant))).toBe(true);
-    expect(backdropTrees(L, "medium").every((t) => /^neighbour-lite-\d$/.test(t.variant))).toBe(true);
-    expect(backdropTrees(L, "low").every((t) => /^neighbour-lite-\d$/.test(t.variant))).toBe(true);
-    expect(backdropTrees(L, "low").length).toBeLessThan(backdropTrees(L, "high").length);
-  });
-  it("their leaves are darker than the park's (mature, in the shade of the wall)", () => {
-    const lum = (t: Planted) => t.tint.r + t.tint.g + t.tint.b;
-    const mean = (list: Planted[]) => list.reduce((s, t) => s + lum(t), 0) / list.length;
-    expect(mean(backdropTrees(L, "high"))).toBeLessThan(0.85 * mean(parkTrees(L, "high").filter((t) => t.species === "poplar")));
-  });
-});

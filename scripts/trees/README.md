@@ -1,6 +1,6 @@
 # Venue trees (ez-tree, offline)
 
-The park and neighbour trees of the Barbato's tour are procedural trees from
+The park trees of the Barbato's tour are procedural trees from
 [`@dgreenheck/ez-tree`](https://github.com/dgreenheck/ez-tree) (MIT), generated **offline** into static assets. The
 package is a devDependency only: it embeds ~4 MB of textures and loads them through `TextureLoader` at import time (it
 needs `document`), so it never ships in the app bundle nor runs on the server.
@@ -24,7 +24,7 @@ binary), builds every variant listed in `species.mjs`, exports each one with `GL
   of each variant. The scene reads it to fit every crown inside the footprint the layout reserves for it, and the
   tests read it to check those footprints. Commit it with the assets.
 
-Tiers: `full` serves the high quality level, `light` medium and `lite` low (neighbours: `light` on high and medium).
+Tiers: `full` serves the high quality level, `light` medium and `lite` low.
 
 ## Change a species
 

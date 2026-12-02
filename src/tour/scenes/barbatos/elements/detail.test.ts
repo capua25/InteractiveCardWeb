@@ -55,7 +55,7 @@ const withoutLavender = (obj: THREE.Object3D) => {
   return out;
 };
 const sceneTriangles = (tier: QualityTier) =>
-  ELEMENTS.filter((e) => e.id !== "vegetation" && e.id !== "backdrop").reduce((sum, e) => sum + triangles(withoutLavender(build(e.id, tier))), 0);
+  ELEMENTS.filter((e) => e.id !== "vegetation").reduce((sum, e) => sum + triangles(withoutLavender(build(e.id, tier))), 0);
 
 describe("S2: la columna acanalada queda cerca de la ventana de 3 × 3 (fotos 06 y 07)", () => {
   const S = L.south;
@@ -96,7 +96,7 @@ describe("S2: la escena de low no pesa más que antes y medium/high suman detall
   it("el merge por material sigue juntando: el nivel high no multiplica los draw calls", () => {
     const calls = (tier: QualityTier) => {
       const root = new THREE.Group();
-      for (const e of ELEMENTS) if (e.id !== "vegetation" && e.id !== "backdrop") root.add(e.build(ctxFor(tier)));
+      for (const e of ELEMENTS) if (e.id !== "vegetation") root.add(e.build(ctxFor(tier)));
       mergeByMaterial(root);
       let n = 0;
       root.traverse((o) => {

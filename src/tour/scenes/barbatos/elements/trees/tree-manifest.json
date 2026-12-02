@@ -241,46 +241,6 @@
    "branchTriangles": 1002,
    "leafTriangles": 1120,
    "radius": 0.5169
-  },
-  "neighbour-light-1": {
-   "species": "neighbour",
-   "tier": "light",
-   "seed": 5,
-   "bytes": 80428,
-   "triangles": 1884,
-   "branchTriangles": 828,
-   "leafTriangles": 1056,
-   "radius": 0.5597
-  },
-  "neighbour-light-2": {
-   "species": "neighbour",
-   "tier": "light",
-   "seed": 9,
-   "bytes": 80436,
-   "triangles": 1884,
-   "branchTriangles": 828,
-   "leafTriangles": 1056,
-   "radius": 0.5603
-  },
-  "neighbour-lite-1": {
-   "species": "neighbour",
-   "tier": "lite",
-   "seed": 5,
-   "bytes": 39348,
-   "triangles": 894,
-   "branchTriangles": 462,
-   "leafTriangles": 432,
-   "radius": 0.5605
-  },
-  "neighbour-lite-2": {
-   "species": "neighbour",
-   "tier": "lite",
-   "seed": 9,
-   "bytes": 39348,
-   "triangles": 894,
-   "branchTriangles": 462,
-   "leafTriangles": 432,
-   "radius": 0.5868
   }
  },
  "textures": {

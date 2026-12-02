@@ -9,7 +9,7 @@ import manifest from "./tree-manifest.json";
 // squeeze. The squeeze keeps a crown inside the footprint the layout reserves for it, so the clearance tests of the
 // layout (lot, building, fire pit) stay true for the real geometry.
 
-export type Species = "poplar" | "broadleaf" | "willow" | "neighbour";
+export type Species = "poplar" | "broadleaf" | "willow";
 export type Planted = {
   species: Species;
   variant: string; // GLB file name without extension
@@ -26,8 +26,6 @@ const VARIANTS = manifest.variants as Record<string, VariantInfo>;
 
 /** Quality tier of the park trees -> which variant tier to load. */
 export const VARIANT_TIER: Record<QualityTier, "full" | "light" | "lite"> = { high: "full", medium: "light", low: "lite" };
-/** The neighbours' trees are only seen from afar: light on high, the cheapest on medium and low (low also plants fewer). */
-export const NEIGHBOUR_TIER: Record<QualityTier, "light" | "lite"> = { high: "light", medium: "lite", low: "lite" };
 
 /** Variant ids (sorted) of a species and variant tier. */
 export function variantsOf(species: Species, tier: string): string[] {
@@ -54,7 +52,6 @@ export const PLAN = {
   lawn: { heightScale: 0.76, squeeze: 0.8 },
   willow: { footprint: 1.54, squeeze: 0.62 },
   photinia: { footprint: 1.3, squeeze: 0.8 },
-  backdrop: { spacing: { back: 5.5, side: 6, low: 1.5 }, reach: 5, heights: [7.5, 4], squeeze: 0.78, gap: [0.6, 1.6] },
 } as const;
 
 const SEED = 23;
@@ -63,7 +60,6 @@ const LEAF = {
   broadleaf: new THREE.Color(1.04, 1.04, 0.92),
   willow: new THREE.Color(1.4, 1.3, 0.9),
   photinia: new THREE.Color(1.9, 0.62, 0.5),
-  neighbour: new THREE.Color(0.72, 0.82, 0.62),
 };
 const shade = (c: THREE.Color, R: () => number, spread = 0.16) => c.clone().multiplyScalar(1 - spread + 2 * spread * R());
 
@@ -95,31 +91,3 @@ export function parkTrees(l: BarbatosLayout, tier: QualityTier): Planted[] {
   return out;
 }
 
-/**
- * The neighbours' tree line behind the perimeter wall (back and both sides): their trunks stand right behind it, far
- * enough for their crowns to clear the wall's outer face, with crowns 7.5 to 11.5 m high that touch each other.
- */
-export function backdropTrees(l: BarbatosLayout, tier: QualityTier): Planted[] {
-  const b = PLAN.backdrop;
-  const variants = variantsOf("neighbour", NEIGHBOUR_TIER[tier]);
-  const R = rng(41);
-  const { halfWidth, zBack, zFront, wallThickness } = l.lot;
-  const face = wallThickness / 2;
-  const more = tier === "low" ? b.spacing.low : 1;
-  const out: Planted[] = [];
-  const add = (i: number, side: "back" | "left" | "right", along: number) => {
-    const height = b.heights[0] + b.heights[1] * R() + (R() < 0.12 ? 2.5 * R() : 0);
-    const radius = crownPerMetre(variants[i % variants.length]) * height * b.squeeze;
-    const offset = radius + b.gap[0] + (b.gap[1] - b.gap[0]) * R();
-    const x = side === "back" ? along : side === "left" ? -halfWidth - face - offset : halfWidth + face + offset;
-    const z = side === "back" ? zBack - face - offset : along;
-    out.push({ species: "neighbour", variant: variants[i % variants.length], x, z, height, squeeze: b.squeeze, yaw: R() * Math.PI * 2, tint: shade(LEAF.neighbour, R, 0.22) });
-  };
-  let i = 0;
-  for (let x = -halfWidth - b.reach; x <= halfWidth + b.reach; x += b.spacing.back * more) add(i++, "back", x + (R() - 0.5) * 2);
-  for (let z = zBack - 5; z <= zFront + 2; z += b.spacing.side * more) {
-    add(i++, "left", z + (R() - 0.5) * 2);
-    add(i++, "right", z + (R() - 0.5) * 2);
-  }
-  return out;
-}
