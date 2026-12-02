@@ -17,7 +17,6 @@ export type SouthLayout = {
   kitchenDoor: ZSpan & { height: number };
   passWindows: (ZSpan & { sill: number; height: number })[];
   paneWindow: ZSpan & { sill: number; height: number };
-  glazedDoor: ZSpan & { height: number };
   flutedWall: ZSpan & { height: number };
   ac: { x: number; y: number; z: number; w: number; h: number; d: number };
   entrepiso: ZSpan & { x0: number; x1: number; level: number; beam: number; railHeight: number; joistSpacing: number; posts: { x: number; z: number }[] };
@@ -31,8 +30,8 @@ type Rect = { x0: number; x1: number; z0: number; z1: number };
 export const KITCHEN_FIXTURES = ["fridgeCounter", "alcove", "grillCart", "table", "passCounter", "shelving", "bin"] as const;
 
 // Planta del interior del anexo: la cocina (de z = zBack hasta el tabique del pasillo), el pasillo de sanitarios que
-// continúa el hueco del hastial hasta una puerta cerrada, el vestíbulo detrás de la ventana de 6 paños y la puerta
-// vidriada, y los sanitarios (sin modelar por dentro, solo macizo). x crece hacia el salón, z hacia el frente.
+// continúa el hueco del hastial hasta una puerta cerrada, el vestíbulo cerrado detrás de la ventana de 6 paños
+// y los sanitarios (sin modelar por dentro, solo macizo). x crece hacia el salón, z hacia el frente.
 export type KitchenLayout = {
   ceilingY: number;
   liner: number;
@@ -294,7 +293,6 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
     kitchenDoor: { ...span(back(sw.kitchenDoor.z), sw.kitchenDoor.width), height: sw.kitchenDoor.height },
     passWindows: sw.passWindows.zs.map((z) => ({ ...span(back(z), sw.passWindows.width), sill: sw.passWindows.sill, height: sw.passWindows.height })),
     paneWindow: { ...span(front(sw.paneWindow.z), sw.paneWindow.width), sill: sw.paneWindow.sill, height: sw.paneWindow.height },
-    glazedDoor: { ...span(front(sw.glazedDoor.z), sw.glazedDoor.width), height: sw.glazedDoor.height },
     flutedWall: { ...span(front(sw.flutedWall.z), sw.flutedWall.width), height: sw.flutedWall.height },
     ac: { x: innerX + sw.ac.d / 2, y: sw.ac.y, z: back(sw.ac.z), w: sw.ac.w, h: sw.ac.h, d: sw.ac.d },
     entrepiso: {

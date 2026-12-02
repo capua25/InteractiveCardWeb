@@ -67,7 +67,7 @@ async function walkTo(page: Page, canvas: Locator, x: number, z: number) {
   }
 }
 
-test("se entra a la cocina por la puerta de madera detrás de la barra y se camina el pasillo hasta su puerta cerrada", async ({ page }) => {
+test("se entra a la cocina por la puerta de madera, que da al salón abierto, y se camina el pasillo hasta su puerta cerrada", async ({ page }) => {
   test.setTimeout(180_000);
   const dialog = await openTour(page, "click");
   const canvas = dialog.locator("canvas");
@@ -75,13 +75,13 @@ test("se entra a la cocina por la puerta de madera detrás de la barra y se cami
   await dialog.getByRole("button", { name: "Caminar" }).click();
   await expect(canvas).toHaveAttribute("data-walk-pose", /.+/);
 
-  // salón → detrás de la barra (por su extremo +z) → puerta de la cocina (z ≈ −1,8) → cocina
-  for (const [x, z] of [[-3, 3], [-4.8, 0], [-7, -0.6], [-8.1, -0.6], [-8.2, -1.8], [-10.3, -2.05], [-10.8, -3.1], [-13.3, -5.5]] as const) await walkTo(page, canvas, x, z);
+  // salón abierto → derecho a la puerta de la cocina (z ≈ −1,8; la barra empieza del lado −z de la puerta) → cocina
+  for (const [x, z] of [[-3, 3], [-4.5, -1.8], [-8.2, -1.8], [-10.3, -2.05], [-10.8, -3.1], [-13.3, -5.5]] as const) await walkTo(page, canvas, x, z);
   const inKitchen = (await readPose(canvas))!;
   expect(inKitchen.x).toBeLessThan(-12);
   expect(inKitchen.z).toBeLessThan(-3);
 
-  // de vuelta al salón y por el hueco del pasillo (z ≈ −0,45) hasta la puerta cerrada del fondo (x ≈ −13,8)
+  // de vuelta al salón y por el hueco del pasillo (z ≈ −0,45, detrás de la columna acanalada) hasta la puerta cerrada del fondo (x ≈ −13,8)
   for (const [x, z] of [[-10.8, -3.1], [-10, -1.9], [-8.2, -1.5], [-8.2, -0.4], [-9.6, -0.45], [-13.2, -0.45]] as const) await walkTo(page, canvas, x, z);
   const inCorridor = (await readPose(canvas))!;
   expect(inCorridor.x).toBeLessThan(-12.5);

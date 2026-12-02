@@ -291,6 +291,41 @@ describe("hastial sur: barra, columna y entrepiso", () => {
   });
 });
 
+describe("hastial sur: puertas (S3 south doors)", () => {
+  const S = L.south;
+  const doorZ = (S.kitchenDoor.z0 + S.kitchenDoor.z1) / 2;
+  const corridorZ = (S.corridor.z0 + S.corridor.z1) / 2;
+
+  it("the kitchen door is walked straight from the open hall, outside the bar's z range, furnished or empty", () => {
+    expect(S.kitchenDoor.z0).toBeGreaterThanOrEqual(S.bar.z1 - 1e-9);
+    for (const w of [world, emptyHall]) {
+      const r = reachable(w, W.spawn);
+      for (const x of [-6.5, -7.5, -8.4]) expect(r.has({ x, z: doorZ }), `x ${x}`).toBe(true);
+    }
+    // straight line from the hall to the door (no bar, column or post in the way)
+    let q: P2 = { x: -5.2, z: doorZ };
+    for (let i = 0; i < 120; i++) q = stepWalk(q, { x: -0.05, z: 0 }, emptyHall);
+    expect(q.x).toBeLessThan(-10.5);
+    expect(Math.abs(q.z - doorZ)).toBeLessThan(0.25); // the open leaf nudges it a little along the jamb
+  });
+
+  it("the restroom corridor is reached by going around the column that screens it, and the column blocks the straight line", () => {
+    for (const w of [world, emptyHall]) {
+      const r = reachable(w, W.spawn);
+      expect(r.has({ x: -7.5, z: corridorZ }), "in front of the opening").toBe(true);
+      expect(r.has({ x: -9.5, z: corridorZ }), "inside the corridor").toBe(true);
+    }
+    // walking straight at the opening along its axis stops at the column
+    let q: P2 = { x: -3, z: corridorZ };
+    for (let i = 0; i < 120; i++) q = stepWalk(q, { x: -0.05, z: 0 }, emptyHall);
+    expect(q.x).toBeGreaterThan(S.column.x1);
+  });
+
+  it("the entrepiso posts and the bar do not block the kitchen door line", () => {
+    for (const p of S.entrepiso.posts) expect(Math.abs(p.z - doorZ)).toBeGreaterThan(W.radius + 0.05 + 0.1); // radius + half post + margin
+  });
+});
+
 describe("la cocina y el pasillo del anexo (S3)", () => {
   const K = L.kitchen;
   const doorZ = (S0: typeof L.south) => (S0.kitchenDoor.z0 + S0.kitchenDoor.z1) / 2;
@@ -326,7 +361,7 @@ describe("la cocina y el pasillo del anexo (S3)", () => {
       const r = reachable(w, from);
       for (const p of [
         { x: -10.0, z: 2.6 }, // vestíbulo detrás de la ventana de 6 paños
-        { x: -10.0, z: 4.2 }, // detrás de la puerta vidriada
+        { x: -10.0, z: 4.2 }, // vestíbulo, ya sin puerta
         { x: -13.0, z: 2.0 },
         { x: -13.0, z: 4.0 },
         { x: K.corridor.doorX - 0.5, z: corridorMid },

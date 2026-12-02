@@ -83,11 +83,10 @@ describe("S2: hastial sur (−x) con aberturas reales", () => {
     expect(S.passWindows).toHaveLength(1);
     expect(S.passWindows[0]).toMatchObject({ z0: -3.9, z1: -2.95, sill: 1.05, height: 1.35 });
     expect(S.paneWindow).toMatchObject({ z0: 2, z1: 3.3, sill: 1.0, height: 1.5 });
-    expect(S.glazedDoor).toMatchObject({ z0: 4.25, z1: 5.15, height: 2.1 });
   });
 
   it("las aberturas están dentro del hastial y no se pisan", () => {
-    const spans = [S.corridor, S.kitchenDoor, ...S.passWindows, S.paneWindow, S.glazedDoor].map((o) => [o.z0, o.z1]).sort((a, b) => a[0] - b[0]);
+    const spans = [S.corridor, S.kitchenDoor, ...S.passWindows, S.paneWindow].map((o) => [o.z0, o.z1]).sort((a, b) => a[0] - b[0]);
     for (const [z0, z1] of spans) {
       expect(z1).toBeGreaterThan(z0);
       expect(z0).toBeGreaterThanOrEqual(-(hz - T));
@@ -103,7 +102,6 @@ describe("S2: hastial sur (−x) con aberturas reales", () => {
       { name: "puerta cocina", z: (S.kitchenDoor.z0 + S.kitchenDoor.z1) / 2, y: S.kitchenDoor.height / 2 },
       { name: "ventana 1", z: (S.passWindows[0].z0 + S.passWindows[0].z1) / 2, y: S.passWindows[0].sill + S.passWindows[0].height / 2 },
       { name: "ventana 6 paños", z: (S.paneWindow.z0 + S.paneWindow.z1) / 2, y: S.paneWindow.sill + S.paneWindow.height / 2 },
-      { name: "puerta vidriada", z: (S.glazedDoor.z0 + S.glazedDoor.z1) / 2, y: S.glazedDoor.height / 2 },
     ];
     for (const h of holes) expect(blockedWest(g, h.y, h.z), h.name).toBe(false);
     // macizo: sobre el dintel del pasillo, junto a la ventana (sin segunda ventana) y bajo el alféizar
@@ -215,6 +213,85 @@ describe("S2: elementos del hastial sur", () => {
     }
   });
 });
+
+describe("S3 (south doors): the gable has exactly 2 doors, 1 pass window and the 3x3 window", () => {
+  // Free spans (rays that cross the gable) along z at height y, from the gables element alone.
+  const freeSpans = (y: number) => {
+    const g = build("gables");
+    const spans: [number, number][] = [];
+    let open: number | null = null;
+    const zMax = hz - T;
+    for (let z = -zMax + 0.01; z <= zMax - 0.01; z += 0.02) {
+      const free = !blockedWest(g, y, z);
+      if (free && open === null) open = z;
+      if (!free && open !== null) {
+        spans.push([open, z]);
+        open = null;
+      }
+    }
+    if (open !== null) spans.push([open, zMax]);
+    return spans;
+  };
+  const overlaps = (a: { z0: number; z1: number }, b: { z0: number; z1: number }) => a.z0 < b.z1 && b.z0 < a.z1;
+
+  it("the glazed door is gone: no layout entry, and the gable is solid where it was", () => {
+    expect("glazedDoor" in S).toBe(false);
+    for (const z of [4.4, 4.7, 5.0]) expect(blockedWest(build("gables"), 1.0, z), `z ${z}`).toBe(true);
+    // nothing of the old door frame is left in the south-wall element beyond the fluted section
+    const sw = build("south-wall");
+    const zMaxOfFrames = Math.max(...meshesWith(sw, "metal").map((m) => new THREE.Box3().setFromObject(m).max.z));
+    expect(zMaxOfFrames).toBeLessThan(S.flutedWall.z1 + 0.5);
+  });
+
+  it("exactly 2 floor-level openings (the doors) and, at head height, 4 openings (2 doors + pass window + 3x3 window)", () => {
+    expect(freeSpans(0.5)).toHaveLength(2);
+    expect(freeSpans(1.7)).toHaveLength(4);
+    expect(S.passWindows).toHaveLength(1);
+    expect(S.paneWindow.sill).toBeGreaterThan(0.5);
+  });
+
+  it("the restroom corridor opening is directly behind the black fluted column", () => {
+    const c = S.corridor;
+    const col = S.column;
+    expect(col.x0).toBeGreaterThan(S.innerX); // the column stands in the hall, the opening is in the gable
+    expect(overlaps(c, col)).toBe(true);
+    const mid = (c.z0 + c.z1) / 2;
+    expect(mid).toBeGreaterThan(col.z0);
+    expect(mid).toBeLessThan(col.z1);
+    // looking straight at the opening from the open hall, the first thing hit is the column
+    const obj = build("entrepiso");
+    const ray = new THREE.Raycaster(new THREE.Vector3(0, 1.2, mid), new THREE.Vector3(-1, 0, 0));
+    const hit = ray.intersectObject(obj, true).find((h) => meshesWithMaterial(h.object, "fluted"));
+    expect(hit).toBeDefined();
+    expect(hit!.point.x).toBeCloseTo(col.x1, 3);
+    // the entrepiso front stays aligned with the column front
+    expect(S.entrepiso.z1).toBeCloseTo(col.z1, 6);
+  });
+
+  it("the kitchen door opens onto the open hall: the bar ends on its -z side and never overlaps it", () => {
+    const k = S.kitchenDoor;
+    expect(overlaps(k, S.bar)).toBe(false);
+    expect(S.bar.z1).toBeLessThanOrEqual(k.z0 + 1e-6);
+    expect(S.bar.z1).toBeGreaterThan(k.z0 - 0.2); // flush with the door jamb, not floating far from it
+    expect(near(S.bar.z0, S.entrepiso.z0)).toBe(true); // the bar still starts at the -z wall
+    // the pass-through window and the pendants stay over the bar
+    for (const w of S.passWindows) {
+      expect(w.z0).toBeGreaterThanOrEqual(S.bar.z0);
+      expect(w.z1).toBeLessThanOrEqual(S.bar.z1);
+    }
+    expect(S.pendants.zs).toHaveLength(5);
+    for (const z of S.pendants.zs) {
+      expect(z - S.pendants.shadeRadius).toBeGreaterThanOrEqual(S.bar.z0);
+      expect(z + S.pendants.shadeRadius).toBeLessThanOrEqual(S.bar.z1);
+    }
+    // the door has no post of the entrepiso in its way: the nearest one is on the bar side
+    for (const p of S.entrepiso.posts) expect(overlaps({ z0: p.z - 0.3, z1: p.z + 0.3 }, k) && p.z > k.z0).toBe(false);
+  });
+});
+
+function meshesWithMaterial(o: THREE.Object3D, key: Parameters<typeof ctx.materials>[0]) {
+  return (o as THREE.Mesh).isMesh && (o as THREE.Mesh).material === ctx.materials(key);
+}
 
 describe("S4: el zócalo de piedra no asoma por las caras interiores", () => {
   const ov = BARBATOS_LAYOUT.plinth.front[BARBATOS_LAYOUT.plinth.front.length - 1].x1 - hx;

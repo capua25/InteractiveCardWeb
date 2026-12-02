@@ -8,7 +8,7 @@ import { BLOCK_DEPTH, linedWall } from "./lined-wall";
 const SOUTH_BLOCK_DEPTH = 0.26;
 
 // Hastiales en ±hx. El derecho (+x) con las ventanas a los lados del hogar; el izquierdo (−x, sur) con las aberturas
-// de la barra: pasillo, puerta de la cocina, dos pasaplatos, ventana de 6 paños y puerta vidriada (los marcos y el
+// de la barra: pasillo, puerta de la cocina, un pasaplatos y ventana de 6 paños (los marcos y el
 // resto de lo que se ve están en south-wall.ts). Cara interior de bloque gris, exterior de revoque.
 export const gables: SceneElement<BarbatosLayout> = {
   id: "gables",
@@ -33,7 +33,6 @@ export const gables: SceneElement<BarbatosLayout> = {
         hole(so.kitchenDoor.z0, so.kitchenDoor.z1, 0, so.kitchenDoor.height);
         for (const w of so.passWindows) hole(w.z0, w.z1, w.sill, w.sill + w.height);
         hole(so.paneWindow.z0, so.paneWindow.z1, so.paneWindow.sill, so.paneWindow.sill + so.paneWindow.height);
-        hole(so.glazedDoor.z0, so.glazedDoor.z1, 0, so.glazedDoor.height);
       }
       // extruye de x = hx − T a hx (+x, cara interior primero) o de −hx a −hx + T (−x, cara interior al final)
       const m = linedWall(P, s, T, sx > 0 ? "start" : "end", sx > 0 ? BLOCK_DEPTH : SOUTH_BLOCK_DEPTH);

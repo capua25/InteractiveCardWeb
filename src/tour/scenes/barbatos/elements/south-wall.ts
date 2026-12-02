@@ -7,6 +7,7 @@ const len = (a: { z0: number; z1: number }) => a.z1 - a.z0;
 
 // Lo que se ve en el hastial sur (−x) por dentro: marcos y vidrios de los huecos que corta gables.ts, puerta de madera
 // de la cocina (abierta, girada hacia adentro de la cocina), paño acanalado, y el split de aire acondicionado en lo alto.
+// Las únicas puertas del hastial son el hueco del pasillo (detrás de la columna) y la puerta de la cocina.
 // Detrás de los huecos está el interior del anexo (kitchen.ts): cocina, pasillo y vestíbulo.
 export const southWall: SceneElement<BarbatosLayout> = {
   id: "south-wall",
@@ -31,16 +32,14 @@ export const southWall: SceneElement<BarbatosLayout> = {
     g.add(P.box(leafLen, k.height - ft, 0.05, "wood", [leafX, (k.height - ft) / 2, leafZ]));
     g.add(P.box(0.28, 0.28, 0.06, "frostedGlass", [leafX - 0.1, 1.45, leafZ]));
 
-    // pasaplatos a la cocina: marco negro, vidrio esmerilado, dos mainels (banda alta + dos hojas)
+    // pasaplatos a la cocina: marco negro, vidrio esmerilado, dos mainels (banda alta + dos hojas); es uno solo, detrás de la barra
     for (const w of so.passWindows) {
       g.add(P.frame("x", mid(w), wallMid, w.sill, len(w), w.height, T, { cols: 1, rows: 3, glassKey: "frostedGlass" }));
     }
 
-    // ventana de 6 paños (lado +z; se ve el vestíbulo detrás); puerta vidriada esmerilada
+    // ventana de 6 paños (lado +z; se ve el vestíbulo detrás)
     const pw = so.paneWindow;
     g.add(P.frame("x", mid(pw), wallMid, pw.sill, len(pw), pw.height, T, { cols: 3, rows: 3 }));
-    const gd = so.glazedDoor;
-    g.add(P.frame("x", mid(gd), wallMid, 0, len(gd), gd.height, T, { door: true, glassKey: "frostedGlass" }));
 
     // paño acanalado negro pegado a la cara interior
     const fl = so.flutedWall;
