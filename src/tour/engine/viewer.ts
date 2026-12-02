@@ -109,7 +109,7 @@ export function createViewer(
     undo.push(() => {
       deps.releaseTextures(textures);
     });
-    const materials = createMaterials(textures, env.texture, tourScene.palette);
+    const materials = createMaterials(textures, env.texture, tourScene.palette, quality.tier);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(tourScene.background);

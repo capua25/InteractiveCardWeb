@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { SceneElement } from "@/tour/types";
 import type { BarbatosLayout } from "../layout";
+import { flutedStrips } from "./fluted";
 
 const POST = 0.1; // postes estructurales (walk.ts: ENTREPISO_POST)
 const RAIL = 0.05;
@@ -10,7 +11,7 @@ const RAIL_SPACING = 1.5;
 // baranda arriba. Apoya en el hastial sur, en la columna acanalada y en dos postes. Va de la columna al muro −z.
 export const entrepiso: SceneElement<BarbatosLayout> = {
   id: "entrepiso",
-  build({ layout: l, primitives: P }) {
+  build({ layout: l, primitives: P, tier }) {
     const e = l.south.entrepiso;
     const { level, beam } = e;
     const depth = e.x1 - e.x0;
@@ -30,9 +31,20 @@ export const entrepiso: SceneElement<BarbatosLayout> = {
     g.add(P.box(depth, 0.03, length, "wood", [cx, level - beam + 0.115, cz]));
 
     // postes estructurales y columna acanalada
-    for (const p of e.posts) g.add(P.box(POST, level - beam, POST, "metal", [p.x, (level - beam) / 2, p.z]));
+    for (const p of e.posts) {
+      g.add(P.box(POST, level - beam, POST, "metal", [p.x, (level - beam) / 2, p.z]));
+      if (tier !== "low") g.add(P.box(POST + 0.1, 0.012, POST + 0.1, "metal", [p.x, 0.006, p.z])); // placa de apoyo
+    }
     const col = l.south.column;
     g.add(P.box(col.x1 - col.x0, col.height, col.z1 - col.z0, "fluted", [(col.x0 + col.x1) / 2, col.height / 2, (col.z0 + col.z1) / 2]));
+
+    if (tier === "high") {
+      // listones en relieve en las tres caras visibles de la columna (frente y dos costados)
+      const top = col.height - 0.04;
+      g.add(flutedStrips(P, "x", col.x1, 1, col.z0 + 0.03, col.z1 - 0.03, 0.04, top));
+      g.add(flutedStrips(P, "z", col.z0, -1, col.x0 + 0.03, col.x1 - 0.03, 0.04, top));
+      g.add(flutedStrips(P, "z", col.z1, 1, col.x0 + 0.03, col.x1 - 0.03, 0.04, top));
+    }
 
     // baranda: frente (x1) y cierre del extremo +z, con pasamanos y travesaño intermedio
     const top = level + e.railHeight;

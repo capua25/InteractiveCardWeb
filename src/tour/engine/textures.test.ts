@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ALPHA_CUT, bleed, coverageMips, FOLIAGE_TEXTURE_SIZE, type MipLevel } from "./foliage-textures";
-import { acquireTextures, canvasTex, clearSharedTextures, makeTextures, releaseTextures, rng } from "./textures";
+import { acquireTextures, canvasTex, clearSharedTextures, makeTextures, releaseTextures, rng, STONE_TEXTURE_SIZE } from "./textures";
 
 const REPEAT = ["block", "carpet", "ceiling", "cement", "fluted", "grass", "gravel", "marble", "panel", "plaster", "roof", "stone", "wallLow", "wood"] as const;
 const FOLIAGE = ["flax", "lavender", "leaves", "photiniaLeaves", "willow"] as const;
@@ -36,6 +36,13 @@ describe("textures", () => {
       expect(t[k].colorSpace).toBe(THREE.SRGBColorSpace);
       expect(t[k].anisotropy).toBe(4);
     }
+  });
+
+  it.each(["high", "medium", "low"] as const)("la piedra se dibuja a %s: 512 px en high, 256 en el resto", (tier) => {
+    expect(STONE_TEXTURE_SIZE).toEqual({ high: 512, medium: 256, low: 256 });
+    const img = makeTextures(4, tier).stone.image as HTMLCanvasElement;
+    expect(img.width).toBe(STONE_TEXTURE_SIZE[tier]);
+    expect(img.height).toBe(STONE_TEXTURE_SIZE[tier]);
   });
 
   it.each(["high", "low"] as const)("follaje %s: texturas recortables con mipmaps, sin repetir, a 512/256 px", (detail) => {

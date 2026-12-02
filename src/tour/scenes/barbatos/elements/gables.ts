@@ -12,7 +12,7 @@ const SOUTH_BLOCK_DEPTH = 0.26;
 // resto de lo que se ve están en south-wall.ts). Cara interior de bloque gris, exterior de revoque.
 export const gables: SceneElement<BarbatosLayout> = {
   id: "gables",
-  build({ layout: l, primitives: P }) {
+  build({ layout: l, primitives: P, tier }) {
     const { hx, hz, wallHeight: WH, ridgeHeight: RH, wallThickness: T } = l.hall;
     const so = l.south;
     const g = new THREE.Group();
@@ -40,7 +40,7 @@ export const gables: SceneElement<BarbatosLayout> = {
       m.position.set(sx > 0 ? hx - T : -hx, 0, 0);
       g.add(m);
     }
-    for (const w of l.gableWindows) g.add(P.frame("x", w.z, hx - T / 2, w.sill, w.width, w.height, T));
+    for (const w of l.gableWindows) g.add(P.frame("x", w.z, hx - T / 2, w.sill, w.width, w.height, T, { tier, sill: { side: 1 } }));
     return g;
   },
 };

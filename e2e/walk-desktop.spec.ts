@@ -75,18 +75,18 @@ test("se entra a la cocina por la puerta de madera, que da al salón abierto, y 
   await dialog.getByRole("button", { name: "Caminar" }).click();
   await expect(canvas).toHaveAttribute("data-walk-pose", /.+/);
 
-  // salón abierto → derecho a la puerta de la cocina (z ≈ −1,8; la barra empieza del lado −z de la puerta) → cocina
-  for (const [x, z] of [[-3, 3], [-4.5, -1.8], [-8.2, -1.8], [-10.3, -2.05], [-10.8, -3.1], [-13.3, -5.5]] as const) await walkTo(page, canvas, x, z);
+  // salón abierto → derecho a la puerta de la cocina (z ≈ −0,3; la barra empieza del lado −z de la puerta) → cocina
+  for (const [x, z] of [[-3, 3], [-4.5, -0.33], [-8.2, -0.33], [-10.3, -0.6], [-10.8, -3.1], [-13.3, -5.5]] as const) await walkTo(page, canvas, x, z);
   const inKitchen = (await readPose(canvas))!;
   expect(inKitchen.x).toBeLessThan(-12);
   expect(inKitchen.z).toBeLessThan(-3);
 
-  // de vuelta al salón y por el hueco del pasillo (z ≈ −0,45, detrás de la columna acanalada) hasta la puerta cerrada del fondo (x ≈ −13,8)
-  for (const [x, z] of [[-10.8, -3.1], [-10, -1.9], [-8.2, -1.5], [-8.2, -0.4], [-9.6, -0.45], [-13.2, -0.45]] as const) await walkTo(page, canvas, x, z);
+  // de vuelta al salón y por el hueco del pasillo (z ≈ 1,05, detrás de la columna acanalada) hasta la puerta cerrada del fondo (x ≈ −13,8)
+  for (const [x, z] of [[-10.8, -3.1], [-10.3, -0.6], [-8.2, -0.33], [-8.2, 1.05], [-9.6, 1.05], [-13.2, 1.05]] as const) await walkTo(page, canvas, x, z);
   const inCorridor = (await readPose(canvas))!;
   expect(inCorridor.x).toBeLessThan(-12.5);
   expect(inCorridor.x).toBeGreaterThan(-13.8); // la puerta cierra el paso
-  expect(Math.abs(inCorridor.z + 0.45)).toBeLessThan(0.6);
+  expect(Math.abs(inCorridor.z - 1.05)).toBeLessThan(0.6);
 
   // seguir empujando hacia −x no atraviesa la puerta ni entra a los sanitarios
   await page.keyboard.down("KeyW");

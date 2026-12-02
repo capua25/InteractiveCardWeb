@@ -37,7 +37,7 @@ function louvre(P: Primitives, materials: (k: MaterialKey) => THREE.Material, fa
 // ventana horizontal de madera y dos apliques en el fondo, ventanita corrediza sobre el lado oeste y dos persianas.
 export const annex: SceneElement<BarbatosLayout> = {
   id: "annex",
-  build({ layout: l, primitives: P, materials }) {
+  build({ layout: l, primitives: P, materials, tier }) {
     const a = l.annex;
     const k = l.kitchen;
     const wallT = k.walls.west.x1 - k.walls.west.x0;
@@ -52,14 +52,14 @@ export const annex: SceneElement<BarbatosLayout> = {
     const er = k.walls.eastRear;
     g.add(wallPanel(P, "stone", "x", er.x0, er.x1 - er.x0, [er.z0, er.z1], a.height));
 
-    for (const fw of fws) g.add(P.frame("z", fw.x, a.zFront - wallT / 2, fw.sill, fw.width, fw.height, wallT, { cols: 1, rows: 3, frameKey: "frameGray", glassKey: "frostedGlass" }));
-    g.add(P.frame("x", (kw.z0 + kw.z1) / 2, kw.x, kw.y0, kw.z1 - kw.z0, kw.y1 - kw.y0, wallT, { cols: 2, rows: 1, glassKey: "glass" }));
+    for (const fw of fws) g.add(P.frame("z", fw.x, a.zFront - wallT / 2, fw.sill, fw.width, fw.height, wallT, { cols: 1, rows: 3, frameKey: "frameGray", glassKey: "frostedGlass", tier, sill: { side: 1 } }));
+    g.add(P.frame("x", (kw.z0 + kw.z1) / 2, kw.x, kw.y0, kw.z1 - kw.z0, kw.y1 - kw.y0, wallT, { cols: 2, rows: 1, glassKey: "glass", tier, sill: { side: -1 } }));
 
     g.add(P.box(a.width, a.rearPlinth, 0.04, "stone", [a.x, a.rearPlinth / 2, a.zBack - 0.02]));
     // el lado oeste también es revoque con zócalo de piedra (fotos 01-02); solo el frente es todo de piedra
     g.add(P.box(0.04, a.rearPlinth, a.zFront - a.zBack, "stone", [k.walls.west.x0 - 0.02, a.rearPlinth / 2, (a.zBack + a.zFront) / 2]));
-    g.add(P.frame("z", rw.x, a.zBack + wallT / 2, rw.sill, rw.width, rw.height, wallT, { cols: 1, rows: 1, frameKey: "woodDark", glassKey: "glass" }));
-    for (const s of a.rearSconces) g.add(sconce(P, [s.x, s.y, a.zBack], "-z"));
+    g.add(P.frame("z", rw.x, a.zBack + wallT / 2, rw.sill, rw.width, rw.height, wallT, { cols: 1, rows: 1, frameKey: "woodDark", glassKey: "glass", tier, sill: { side: -1 } }));
+    for (const s of a.rearSconces) g.add(sconce(P, [s.x, s.y, a.zBack], "-z", tier));
 
     // persianas: una en el fondo bajo la chimenea y otra en el lado oeste, cerca de la esquina (foto 02)
     g.add(louvre(P, materials, "-z", [k.room.x0 + 0.55, 1.85, a.zBack]));

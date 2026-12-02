@@ -6,13 +6,20 @@ import { sconce } from "./sconce";
 // Galería trasera: piso de cemento, postes, viga gruesa, rollos de cortina y apliques del muro del fondo.
 export const gallery: SceneElement<BarbatosLayout> = {
   id: "gallery",
-  build({ layout: l, primitives: P }) {
+  build({ layout: l, primitives: P, tier }) {
     const { hx } = l.hall;
     const { zInner, zPosts, depth, postHeight, fasciaHeight, postsX, curtains } = l.gallery;
     const { topY, rollRadius } = curtains;
     const g = new THREE.Group();
     g.add(P.box(2 * hx, 0.12, depth, "cement", [0, 0.06, zInner - depth / 2]));
-    for (const x of postsX) g.add(P.box(0.12, postHeight, 0.12, "metal", [x, postHeight / 2, zPosts]));
+    for (const x of postsX) {
+      g.add(P.box(0.12, postHeight, 0.12, "metal", [x, postHeight / 2, zPosts]));
+      if (tier !== "low") {
+        // placa de apoyo sobre la losa y placa de remate bajo la viga
+        g.add(P.box(0.2, 0.012, 0.2, "metal", [x, 0.12 + 0.006, zPosts]));
+        g.add(P.box(0.2, 0.012, 0.2, "metal", [x, postHeight - fasciaHeight - 0.006, zPosts]));
+      }
+    }
     g.add(P.box(2 * hx, fasciaHeight, 0.16, "metal", [0, postHeight - fasciaHeight / 2, zPosts]));
     // Rollos de lona (estáticos): uno por tramo, con el eje a lo largo de x.
     for (const bay of curtains.bays) {
@@ -28,7 +35,7 @@ export const gallery: SceneElement<BarbatosLayout> = {
       roll.rotation.x = Math.PI / 2;
       g.add(roll);
     }
-    for (const x of l.backSconcesX) g.add(sconce(P, [x, l.backSconceY, zInner], "-z"));
+    for (const x of l.backSconcesX) g.add(sconce(P, [x, l.backSconceY, zInner], "-z", tier));
     return g;
   },
 };

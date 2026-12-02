@@ -49,18 +49,18 @@ describe("S1: el salón mide 11 m de ancho (z)", () => {
     expect(S.entrepiso.z0).toBeCloseTo(-(hz - T), 6);
     expect(S.bar.z0).toBeCloseTo(S.entrepiso.z0, 6); // la barra arranca en el muro del fondo
     expect(S.entrepiso.posts[1].z - S.entrepiso.z0).toBeCloseTo(0.1, 6);
-    expect(S.kitchenDoor.z1 - S.entrepiso.z0).toBeCloseTo(3.85, 6); // misma distancia al muro del fondo que antes
-    // lo del lado del frente: misma distancia al muro +z que antes (el hueco crece entre la columna y la ventana)
+    // la puerta de la cocina, el pasillo y la columna se corrieron 1,5 m hacia el frente (fotos 06/07: la columna queda
+    // a ~0,5 m de la ventana de 3 × 3); la barra y el entrepiso se alargaron con ellos y siguen arrancando en el fondo
+    expect(S.kitchenDoor.z1 - S.entrepiso.z0).toBeCloseTo(5.35, 6);
+    expect(S.bar.z1).toBeCloseTo(S.kitchenDoor.z0, 6); // la barra empieza en la jamba −z de la puerta
     expect(hz - T - S.paneWindow.z1).toBeCloseTo(1.9, 6); // misma distancia al muro +z que antes (1,9 m)
-    // (la columna pasó a estar delante del hueco del pasillo: el hueco entre ella y la ventana quedó en 2,05 m)
-    expect(S.paneWindow.z0 - S.column.z1).toBeCloseTo(2.05, 6);
-    // dentro de cada grupo nada se estira
-    expect(S.entrepiso.z1 - S.entrepiso.z0).toBeCloseTo(5.15, 6);
+    expect(S.paneWindow.z0 - S.column.z1).toBeCloseTo(0.55, 6);
+    expect(S.entrepiso.z1 - S.entrepiso.z0).toBeCloseTo(6.65, 6);
   });
 
-  it("la cocina conserva su tamaño y sigue pegada al fondo", () => {
+  it("la cocina sigue pegada al fondo y se alargó 1,5 m con el pasillo", () => {
     const K = L.kitchen;
-    expect(K.room.z1 - K.room.z0).toBeCloseTo(9.42, 4);
+    expect(K.room.z1 - K.room.z0).toBeCloseTo(10.92, 4);
     expect(K.room.z0).toBeCloseTo(L.annex.zBack + D.kitchen.wall + D.kitchen.liner, 6);
     expect(K.corridor.z0).toBe(L.south.corridor.z0);
   });

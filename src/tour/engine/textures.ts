@@ -44,6 +44,10 @@ export function canvasTex(
   return t;
 }
 
+// Lado (px) de la textura de la piedra por nivel: el doble de resolución en high, con las mismas piedras (el dibujo
+// escala con el tile), para que el relieve (bump) y el borde de cada piedra se lean de cerca.
+export const STONE_TEXTURE_SIZE: Record<QualityTier, number> = { high: 512, medium: 256, low: 256 };
+
 export const TEXTURE_KEYS = [
   "stone", "ceiling", "wood", "roof", "gravel",
   "plaster", "wallLow", "cement", "grass", "carpet", "block", "fluted", "marble", "panel",
@@ -58,26 +62,27 @@ export function makeTextures(maxAnisotropy: number, detail: QualityTier = "high"
   const tex = (size: number, draw: (g: CanvasRenderingContext2D, s: number) => void) =>
     canvasTex(size, draw, maxAnisotropy);
 
-  const stone = tex(256, (g, s) => {
+  const stone = tex(STONE_TEXTURE_SIZE[detail], (g, s) => {
     const R = rng(7);
+    const k = s / 256; // las medidas están dadas para el tile de 256 px
     g.fillStyle = "#5a6168";
     g.fillRect(0, 0, s, s);
     let y = 0;
     while (y < s) {
-      const rh = 22 + R() * 20;
-      let x = -R() * 30;
+      const rh = (22 + R() * 20) * k;
+      let x = -R() * 30 * k;
       while (x < s) {
-        const rw = 28 + R() * 34;
+        const rw = (28 + R() * 34) * k;
         g.fillStyle = `hsl(${205 + R() * 15},${8 + R() * 4}%,${62 + R() * 16}%)`;
         if (R() < 0.08) g.fillStyle = "#9c9a94"; // piedra más clara, sin tinte cálido (bajo el sol dorado viraba a ladrillo)
         g.beginPath();
-        g.roundRect(x + 2, y + 2, rw - 4, rh - 4, 6 + R() * 6);
+        g.roundRect(x + 2 * k, y + 2 * k, rw - 4 * k, rh - 4 * k, (6 + R() * 6) * k);
         g.fill();
         x += rw;
       }
       y += rh;
     }
-    noise(g, s, 3000, 2, ["#000", "#fff"], 0.08);
+    noise(g, s, 3000 * k * k, 2 * k, ["#000", "#fff"], 0.08);
   });
 
   const ceiling = tex(256, (g, s) => {

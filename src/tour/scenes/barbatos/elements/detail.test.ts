@@ -1,0 +1,275 @@
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { BUMP_SCALE, createMaterials, type MaterialKey } from "@/tour/engine/materials";
+import { mergeByMaterial } from "@/tour/engine/merge";
+import { createTestEngineContext } from "@/tour/engine/test-context";
+import { TEXTURE_KEYS, type Textures } from "@/tour/engine/textures";
+import type { QualityTier } from "@/tour/types";
+import { BARBATOS_LAYOUT } from "../layout";
+import { CORRUGATION } from "./roof-sheet";
+import { ELEMENTS } from "./index";
+
+const L = BARBATOS_LAYOUT;
+const TIERS: QualityTier[] = ["low", "medium", "high"];
+const ctxs = new Map<QualityTier, ReturnType<typeof makeCtx>>();
+const makeCtx = (tier: QualityTier) => ({ ...createTestEngineContext(tier), layout: L });
+// un contexto por nivel: los materiales se comparan por identidad
+const ctxFor = (tier: QualityTier) => {
+  if (!ctxs.has(tier)) ctxs.set(tier, makeCtx(tier));
+  return ctxs.get(tier)!;
+};
+
+const build = (id: string, tier: QualityTier) => {
+  const obj = ELEMENTS.find((e) => e.id === id)!.build(ctxFor(tier));
+  obj.updateMatrixWorld(true);
+  return obj;
+};
+const meshes = (obj: THREE.Object3D, key: MaterialKey, tier: QualityTier) => {
+  const out: THREE.Mesh[] = [];
+  const mat = ctxFor(tier).materials(key);
+  obj.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).material === mat) out.push(o as THREE.Mesh);
+  });
+  return out;
+};
+const triangles = (obj: THREE.Object3D) => {
+  let t = 0;
+  obj.traverse((o) => {
+    const m = o as THREE.InstancedMesh;
+    if (!(m as unknown as THREE.Mesh).isMesh) return;
+    const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+    t += n * (m.isInstancedMesh ? m.count : 1);
+  });
+  return t;
+};
+const size = (m: THREE.Object3D) => new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
+
+// Triángulos de la escena sin vegetación (la geometría de los árboles es de otra tarea) en low, antes del detalle: 18 215
+// y, con la columna corrida 1,5 m (entrepiso y barra más largos: 3 correas, postes de baranda), 18 263. El nivel bajo no
+// puede pesar más que eso.
+const LOW_TRIANGLES_BEFORE = 18_263;
+const sceneTriangles = (tier: QualityTier) =>
+  ELEMENTS.filter((e) => e.id !== "vegetation").reduce((sum, e) => sum + triangles(build(e.id, tier)), 0);
+
+describe("S2: la columna acanalada queda cerca de la ventana de 3 × 3 (fotos 06 y 07)", () => {
+  const S = L.south;
+  it("entre la columna y la ventana hay entre 0,3 y 0,65 m", () => {
+    const gap = S.paneWindow.z0 - S.column.z1;
+    expect(gap).toBeGreaterThanOrEqual(0.3);
+    expect(gap).toBeLessThanOrEqual(0.65);
+  });
+
+  it("el hueco del pasillo sigue detrás de la columna (ella lo tapa de frente) y ningún elemento pisa la puerta de la cocina", () => {
+    expect(S.column.z0).toBeGreaterThanOrEqual(S.corridor.z0);
+    expect(S.column.z1).toBeLessThanOrEqual(S.corridor.z1);
+    const midZ = (S.corridor.z0 + S.corridor.z1) / 2;
+    expect((S.column.z0 + S.column.z1) / 2).toBeCloseTo(midZ, 6);
+    // rayo desde el salón hacia −x a la altura de los ojos: pega primero en la columna
+    const entrepiso = build("entrepiso", "low");
+    const gables = build("gables", "low");
+    const ray = new THREE.Raycaster(new THREE.Vector3(-3, 1.2, midZ), new THREE.Vector3(-1, 0, 0));
+    const hit = ray.intersectObjects([entrepiso, gables], true)[0];
+    expect(hit.object.parent === entrepiso || entrepiso.getObjectById(hit.object.id) !== undefined).toBe(true);
+    expect(hit.point.x).toBeGreaterThan(S.column.x0 - 1e-6);
+    // la puerta de la cocina queda al lado del pasillo (0,35 m de muro) y la barra arranca en su jamba −z
+    expect(S.corridor.z0 - S.kitchenDoor.z1).toBeCloseTo(0.35, 6);
+    expect(S.bar.z1).toBeCloseTo(S.kitchenDoor.z0, 6);
+    expect(S.bar.z0).toBeCloseTo(S.entrepiso.z0, 6);
+    expect(S.entrepiso.z1).toBeCloseTo(S.column.z1, 6);
+  });
+});
+
+describe("S2: la escena de low no pesa más que antes y medium/high suman detalle", () => {
+  it("low <= los triángulos de antes; medium > low; high > medium", () => {
+    const [low, medium, high] = TIERS.map(sceneTriangles);
+    expect(low).toBeLessThanOrEqual(LOW_TRIANGLES_BEFORE);
+    expect(medium).toBeGreaterThan(low + 2_000);
+    expect(high).toBeGreaterThan(medium + 2_000);
+  });
+
+  it("el merge por material sigue juntando: el nivel high no multiplica los draw calls", () => {
+    const calls = (tier: QualityTier) => {
+      const root = new THREE.Group();
+      for (const e of ELEMENTS) if (e.id !== "vegetation") root.add(e.build(ctxFor(tier)));
+      mergeByMaterial(root);
+      let n = 0;
+      root.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) n++;
+      });
+      return n;
+    };
+    const low = calls("low");
+    expect(calls("medium")).toBeLessThanOrEqual(low + 12);
+    expect(calls("high")).toBeLessThanOrEqual(low + 14);
+  });
+});
+
+describe("S2: marcos de ventanas y puertas (primitives.frame)", () => {
+  const frame = (tier: QualityTier, opts: Parameters<ReturnType<typeof ctxFor>["primitives"]["frame"]>[7] = {}) =>
+    ctxFor(tier).primitives.frame("z", 0, 0, 1, 1.6, 1.6, 0.3, { tier, ...opts });
+  it("low conserva el marco liso: mismo grosor que el muro más 6 cm", () => {
+    expect(frame("low").children).toHaveLength(9);
+    expect(size(frame("low")).z).toBeCloseTo(0.36, 6);
+  });
+  it("medium y high suman guarnición que sobresale de ambas caras del muro", () => {
+    for (const tier of ["medium", "high"] as const) {
+      const f = frame(tier);
+      expect(f.children.length).toBeGreaterThan(9 + 7);
+      expect(size(f).z).toBeGreaterThan(0.36 + 0.02);
+      expect(size(f).x).toBeGreaterThan(1.6 + 0.09); // la guarnición sale del hueco
+    }
+    expect(frame("high").children.length).toBeGreaterThan(frame("medium").children.length);
+  });
+  it("el alféizar saliente cuelga de la cara exterior y solo en el lado pedido", () => {
+    const out = new THREE.Box3().setFromObject(frame("medium", { sill: { side: 1 } }));
+    const back = new THREE.Box3().setFromObject(frame("medium", { sill: { side: -1 } }));
+    expect(out.max.z).toBeGreaterThan(0.15 + 0.08);
+    expect(back.min.z).toBeLessThan(-0.15 - 0.08);
+    expect(out.min.z).toBeGreaterThan(-0.2);
+    expect(size(frame("low", { sill: { side: 1 } })).z).toBeCloseTo(0.36, 6); // low ignora el alféizar
+  });
+  it("los travesaños de medium y high son más hondos que los de low", () => {
+    const depthOfMullions = (tier: QualityTier) => {
+      const f = ctxFor(tier).primitives.frame("z", 0, 0, 1, 1.6, 1.6, 0.3, { tier, cols: 3, rows: 1 });
+      const m = f.children.filter((c) => {
+        const s = size(c);
+        return Math.abs(s.y - 1.6) < 1e-6 && s.x < 0.06 && s.x > 0.03;
+      });
+      return { n: m.length, depth: Math.max(...m.map((c) => size(c).z)) };
+    };
+    expect(depthOfMullions("low").depth).toBeCloseTo(0.06, 6);
+    expect(depthOfMullions("medium").depth).toBeCloseTo(0.09, 6);
+  });
+  it("la puerta suma manijas (medium y high) y zócalo (high)", () => {
+    const door = (tier: QualityTier, handles: boolean) => frame(tier, { door: true, rows: 4, handles });
+    const base = door("low", true).children.length;
+    expect(base).toBe(8); // sin cambios en low (parante, 3 travesaños, jambas, dintel y vidrio)
+    expect(door("medium", true).children.length).toBeGreaterThan(door("medium", false).children.length + 3);
+    expect(door("high", true).children.length).toBeGreaterThan(door("medium", true).children.length);
+  });
+  it("los marcos de la escena reciben el nivel: el frente en high tiene más piezas que en low", () => {
+    const count = (tier: QualityTier) => {
+      let n = 0;
+      build("front-wall", tier).traverse(() => n++);
+      return n;
+    };
+    expect(count("high")).toBeGreaterThan(count("medium"));
+    expect(count("medium")).toBeGreaterThan(count("low") + 40);
+  });
+});
+
+describe("S2: techo", () => {
+  it("low: chapa lisa (una caja por faldón); medium y high: chapa acanalada con ondas de 25 cm", () => {
+    expect(triangles(build("roof", "low"))).toBe(48);
+    const sheets = (tier: QualityTier) => meshes(build("roof", tier), "roof", tier).filter((m) => m.geometry.type === "BufferGeometry" || m.geometry.type === "PlaneGeometry");
+    expect(sheets("low")).toHaveLength(0);
+    const med = sheets("medium");
+    const high = sheets("high");
+    expect(med).toHaveLength(2);
+    expect(high).toHaveLength(2);
+    const width = 2 * L.hall.hx + 2 * L.roof.gableOverhang;
+    expect(triangles(med[0])).toBe(2 * Math.round((width / CORRUGATION.pitch) * CORRUGATION.segmentsPerPitch.medium));
+    expect(triangles(high[0])).toBe(2 * Math.round((width / CORRUGATION.pitch) * CORRUGATION.segmentsPerPitch.high));
+    // la onda es real: las normales no son todas iguales y las alturas oscilan ±amplitud
+    const pos = high[0].geometry.attributes.position;
+    const ys = Array.from({ length: pos.count }, (_, i) => pos.getY(i));
+    expect(Math.max(...ys)).toBeCloseTo(CORRUGATION.amplitude, 3);
+    expect(Math.min(...ys)).toBeCloseTo(-CORRUGATION.amplitude, 3);
+    const nrm = high[0].geometry.attributes.normal;
+    const nx = Array.from({ length: nrm.count }, (_, i) => nrm.getX(i));
+    expect(Math.max(...nx) - Math.min(...nx)).toBeGreaterThan(0.2);
+  });
+  it("medium y high suman tabica de alero, cumbrera y rastreles claros en los hastiales; low no", () => {
+    expect(meshes(build("roof", "low"), "trim", "low")).toHaveLength(0);
+    for (const tier of ["medium", "high"] as const) {
+      const o = build("roof", tier);
+      expect(meshes(o, "trim", tier)).toHaveLength(4); // 2 faldones × 2 hastiales
+      expect(meshes(o, "metal", tier)).toHaveLength(2); // tabica de cada alero
+      const ridge = meshes(o, "roof", tier).filter((m) => m.geometry.type === "BoxGeometry" && Math.abs(size(m).x - (2 * L.hall.hx + 2 * L.roof.gableOverhang)) < 0.05 && size(m).z < 0.5);
+      expect(ridge.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it("el techo de la galería también es acanalado en medium y high", () => {
+    expect(triangles(build("gallery-roof", "low"))).toBe(12);
+    expect(triangles(build("gallery-roof", "medium"))).toBeGreaterThan(300);
+    expect(triangles(build("gallery-roof", "high"))).toBeGreaterThan(triangles(build("gallery-roof", "medium")));
+  });
+});
+
+describe("S2: cerchas, zócalo, apliques, barra y pendants", () => {
+  it("las cerchas suman cartelas en medium y bulones en high", () => {
+    const n = (tier: QualityTier) => meshes(build("trusses", tier), "metal", tier).length;
+    const trusses = L.trussesX.length;
+    expect(n("medium")).toBe(n("low") + trusses * 4 * 2);
+    expect(n("high")).toBe(n("medium") + trusses * 4 * 2 * 2);
+  });
+  it("el zócalo de piedra suma una hilada de coronamiento que vuela 2 cm (medium y high)", () => {
+    const low = meshes(build("plinth", "low"), "stone", "low");
+    const med = meshes(build("plinth", "medium"), "stone", "medium");
+    expect(med.length).toBe(2 * low.length);
+    const top = (arr: THREE.Mesh[]) => Math.max(...arr.map((m) => new THREE.Box3().setFromObject(m).max.y));
+    expect(top(med)).toBeCloseTo(top(low) + 0.04, 6);
+  });
+  it("los apliques de medium y high llevan placa de montaje y un segundo emisor arriba", () => {
+    const e = (tier: QualityTier) => meshes(build("front-wall", tier), "sconce", tier).length;
+    expect(e("medium")).toBe(2 * e("low"));
+    expect(e("high")).toBe(2 * e("low"));
+  });
+  it("high pone los listones de la barra como geometría; medium y low solo textura", () => {
+    const strips = (tier: QualityTier) =>
+      meshes(build("bar", tier), "metal", tier).filter((m) => {
+        const s = size(m);
+        return Math.abs(s.z - 0.05) < 1e-6 && Math.abs(s.x - 0.015) < 1e-6;
+      });
+    expect(strips("low")).toHaveLength(0);
+    expect(strips("medium")).toHaveLength(0);
+    const length = L.south.bar.z1 - L.south.bar.z0;
+    expect(strips("high").length).toBeGreaterThanOrEqual(Math.floor(length / 0.07) - 2);
+  });
+  it("los listones de la columna y del paño acanalado también son geometría en high", () => {
+    const flutes = (id: string, tier: QualityTier) => meshes(build(id, tier), "metal", tier).filter((m) => Math.abs(size(m).x - 0.05) < 1e-6 || Math.abs(size(m).z - 0.05) < 1e-6).length;
+    expect(flutes("entrepiso", "high")).toBeGreaterThan(flutes("entrepiso", "medium") + 16);
+    expect(flutes("south-wall", "high")).toBeGreaterThan(flutes("south-wall", "medium") + 8);
+  });
+  it("los péndulos de medium y high llevan casquillo dorado y roseta; high, pantalla más redonda", () => {
+    const n = L.south.pendants.zs.length;
+    expect(meshes(build("bar", "low"), "brass", "low")).toHaveLength(0);
+    expect(meshes(build("bar", "medium"), "brass", "medium")).toHaveLength(n);
+    const cone = (tier: QualityTier) => {
+      let segs = 0;
+      build("bar", tier).traverse((o) => {
+        const g = (o as THREE.Mesh).geometry;
+        if ((o as THREE.Mesh).isMesh && g.type === "ConeGeometry") segs = (g as THREE.ConeGeometry).parameters.radialSegments;
+      });
+      return segs;
+    };
+    expect(cone("high")).toBeGreaterThan(cone("medium"));
+  });
+  it("el hastial sur suma rejilla del split, conducto y cajas de paso (medium y high); low no", () => {
+    const m = (tier: QualityTier) => meshes(build("south-wall", tier), "metal", tier).length;
+    expect(m("medium")).toBeGreaterThanOrEqual(m("low") + 5);
+  });
+  it("los postes de la galería y del entrepiso llevan placas de apoyo en medium y high", () => {
+    const g = (tier: QualityTier) => meshes(build("gallery", tier), "metal", tier).length;
+    expect(g("medium")).toBe(g("low") + 2 * L.gallery.postsX.length + L.backSconcesX.length); // + la placa de cada aplique
+    const e = (tier: QualityTier) => meshes(build("entrepiso", tier), "metal", tier).length;
+    expect(e("medium")).toBe(e("low") + L.south.entrepiso.posts.length);
+  });
+});
+
+describe("S2: materiales y texturas por nivel", () => {
+  const textures = Object.fromEntries(TEXTURE_KEYS.map((k) => [k, new THREE.Texture()])) as Textures;
+  it("low no lleva relieve; medium, piedra y bloque; high suma zócalo de bloque y listones", () => {
+    const M = (tier: QualityTier) => createMaterials(textures, null, { roof: "#3b4f66" }, tier);
+    expect(Object.keys(BUMP_SCALE.low)).toHaveLength(0);
+    expect(M("low")("stone").bumpMap).toBeNull();
+    expect(M("medium")("stone").bumpMap).toBe(textures.stone);
+    expect(M("medium")("block").bumpMap).toBe(textures.block);
+    expect(M("medium")("fluted").bumpMap).toBeNull();
+    expect(M("high")("fluted").bumpMap).toBe(textures.fluted);
+    expect(M("high")("wallLow").bumpMap).toBe(textures.wallLow);
+    expect(M("high")("stone").bumpScale).toBeGreaterThan(M("medium")("stone").bumpScale);
+    // el relieve nunca se usa en materiales sin mapa
+    for (const tier of TIERS) for (const k of Object.keys(BUMP_SCALE[tier]) as MaterialKey[]) expect(M(tier)(k).map).not.toBeNull();
+  });
+});

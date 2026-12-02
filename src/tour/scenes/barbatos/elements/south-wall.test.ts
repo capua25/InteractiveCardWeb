@@ -77,8 +77,8 @@ function blockedWest(obj: THREE.Object3D, y: number, z: number) {
 
 describe("S2: hastial sur (−x) con aberturas reales", () => {
   it("posiciones documentadas de las aberturas (contrato para la cocina)", () => {
-    expect(S.corridor).toMatchObject({ z0: -1, z1: 0.1, height: 2.2 });
-    expect(S.kitchenDoor).toMatchObject({ z0: -2.3, z1: -1.35, height: 2.05 });
+    expect(S.corridor).toMatchObject({ z0: 0.5, z1: 1.6, height: 2.2 });
+    expect(S.kitchenDoor).toMatchObject({ z0: -0.8, z1: 0.15, height: 2.05 });
     // photos 06-08 show ONE frosted pass-through window behind the bar (the second one was an invention)
     expect(S.passWindows).toHaveLength(1);
     expect(S.passWindows[0]).toMatchObject({ z0: -3.9, z1: -2.95, sill: 1.05, height: 1.35 });

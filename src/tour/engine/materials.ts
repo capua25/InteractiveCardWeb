@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { QualityTier } from "../types";
 import type { Textures } from "./textures";
 
 export type MaterialKey =
@@ -7,7 +8,7 @@ export type MaterialKey =
   | "hearth" | "sconce" | "bulb" | "fire" | "glass"
   | "greyStucco" | "annexStucco" | "frameGray" | "frostedGlass" | "nylon" | "canvas" | "sand" | "woodDark" | "gabion"
   | "leaves" | "willow" | "photinia" | "phormium" | "lavender" | "acWhite" | "mannequin"
-  | "block" | "fluted" | "marble" | "panelWhite" | "led" | "steel" | "greenWall" | "mannequinSkin" | "mannequinHair" | "mannequinPants" | "mannequinShoes";
+  | "trim" | "brass" | "block" | "fluted" | "marble" | "panelWhite" | "led" | "steel" | "greenWall" | "mannequinSkin" | "mannequinHair" | "mannequinPants" | "mannequinShoes";
 
 // Follaje en tarjetas: recorte por alphaTest (sin blending, escribe profundidad, sombra recortada por el mismo
 // alphaTest en el depth material automático de three). Corte duro, sin alpha-to-coverage: el MSAA del renderer
@@ -43,6 +44,15 @@ export const UNIT: Partial<Record<MaterialKey, number>> = {
   gravel: 2.5, cement: 3, grass: 5, carpet: 2, wallLow: 3.2, block: 0.8, fluted: 0.56, marble: 2.8, panelWhite: 2.4,
 };
 
+// Relieve (bumpMap) por nivel: reutiliza la misma textura de color como mapa de altura (junta oscura = hundida, piedra o
+// bloque claro = en relieve), sin memoria de textura extra. Bajo no lleva; medio, solo piedra y bloque; alto suma el
+// zócalo de bloque y los listones. `gabion` comparte la textura de piedra.
+export const BUMP_SCALE: Record<QualityTier, Partial<Record<MaterialKey, number>>> = {
+  low: {},
+  medium: { stone: 2, gabion: 2, block: 1.2 },
+  high: { stone: 3, gabion: 3, block: 1.8, wallLow: 1.2, fluted: 1 },
+};
+
 // Multiplicador lineal por canal sobre la textura (puede pasar de 1): compensa la luz cálida del atardecer,
 // que deja casi sin azul a las caras de contraluz.
 const tint = (r: number, g: number, b: number) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
@@ -53,6 +63,7 @@ export function createMaterials(
   T: Textures,
   envMap: THREE.Texture | null,
   palette: { roof: string },
+  tier: QualityTier = "low",
 ): MaterialFactory {
   const def: Record<MaterialKey, THREE.MeshStandardMaterialParameters> = {
     plaster: { map: T.plaster, color: tint(0.78, 1.02, 2.16), roughness: 0.95 },
@@ -82,6 +93,10 @@ export function createMaterials(
     led: { color: "#ffffff", emissive: "#f2f6ff", emissiveIntensity: 2.4 },
     steel: { color: "#aab4c4", roughness: 0.38, metalness: 0.65, envMap, envMapIntensity: 0.5 },
     greenWall: { color: "#7b948d", roughness: 0.95 },
+    // moldura clara de los rastreles del techo (foto 01: tabica gris claro en el borde de los hastiales)
+    trim: { color: "#c9ccd0", roughness: 0.6, metalness: 0.1 },
+    // casquillo dorado de los péndulos (fotos 06 y 07)
+    brass: { color: "#b08a3e", roughness: 0.4, metalness: 0.8, envMap, envMapIntensity: 0.6 },
     hearth: { color: "#141110", roughness: 1 },
     sconce: { color: "#fff1cc", emissive: "#ffcf80", emissiveIntensity: 3 },
     bulb: { color: "#fff3c4", emissive: "#ffd070", emissiveIntensity: 4 },
@@ -128,6 +143,11 @@ export function createMaterials(
         m.alphaTest = FOLIAGE_ALPHA_TEST;
         m.side = THREE.DoubleSide;
         m.onBeforeCompile = foliageShader;
+      }
+      const bump = BUMP_SCALE[tier][key];
+      if (bump && m.map) {
+        m.bumpMap = m.map;
+        m.bumpScale = bump;
       }
       cache.set(key, m);
     }

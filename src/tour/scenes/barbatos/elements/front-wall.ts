@@ -7,7 +7,7 @@ import { sconce } from "./sconce";
 // Muro del frente (+z): contorno con muesca de puerta, huecos de ventanas, marcos y apliques.
 export const frontWall: SceneElement<BarbatosLayout> = {
   id: "front-wall",
-  build({ layout: l, primitives: P }) {
+  build({ layout: l, primitives: P, tier }) {
     const { hx, hz, wallHeight: WH, wallThickness: T } = l.hall;
     const d = l.frontDoor;
     const g = new THREE.Group();
@@ -25,9 +25,9 @@ export const frontWall: SceneElement<BarbatosLayout> = {
     const wall = linedWall(P, s, T, "start");
     wall.position.z = hz - T;
     g.add(wall);
-    for (const w of l.frontWindows) g.add(P.frame("z", w.x, hz - T / 2, w.sill, w.width, w.height, T));
-    g.add(P.frame("z", d.x, hz - T / 2, d.sill, d.width, d.height, T, { door: true, rows: d.rows }));
-    for (const sc of l.frontSconces) g.add(sconce(P, [sc.x, sc.y, hz], "+z"));
+    for (const w of l.frontWindows) g.add(P.frame("z", w.x, hz - T / 2, w.sill, w.width, w.height, T, { tier, sill: { side: 1 } }));
+    g.add(P.frame("z", d.x, hz - T / 2, d.sill, d.width, d.height, T, { door: true, rows: d.rows, tier, handles: true }));
+    for (const sc of l.frontSconces) g.add(sconce(P, [sc.x, sc.y, hz], "+z", tier));
     return g;
   },
 };

@@ -13,6 +13,13 @@ describe("createLights", () => {
     expect(h.groundColor.getHexString()).toBe("5a4634");
     expect(h.intensity).toBe(1.25);
   });
+  it("el radio de la sombra del sol crece con el nivel: 2,5 en high, 1,5 en medium, 1 en low", () => {
+    const radius = (tier: "high" | "medium" | "low") => {
+      const ls = createLights(BARBATOS_LAYOUT, qualityForTier(tier, 2));
+      return (ls.find((l) => l instanceof THREE.DirectionalLight) as THREE.DirectionalLight).shadow.radius;
+    };
+    expect([radius("high"), radius("medium"), radius("low")]).toEqual([2.5, 1.5, 1]);
+  });
   it("sol de atardecer desde el oeste con sombra del tamaño de la calidad", () => {
     const sun = lights.find((l) => l instanceof THREE.DirectionalLight) as THREE.DirectionalLight;
     expect(sun.color.getHexString()).toBe("ffb36b");
