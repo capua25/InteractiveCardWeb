@@ -15,6 +15,8 @@ export default defineConfig({
   ],
   webServer: {
     command: "npm run build && npm run start -- -p 3100",
+    // The tour button is hidden unless this is set at build time (VenueCard); the tour specs need it.
+    env: { NEXT_PUBLIC_TOUR_ENABLED: "true" },
     url: "http://localhost:3100",
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

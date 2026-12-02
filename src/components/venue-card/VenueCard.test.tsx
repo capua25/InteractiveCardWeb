@@ -1,9 +1,13 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Venue } from "@/domain/venue";
 import { VenueCard } from "@/components/venue-card/VenueCard";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const minimalVenue: Venue = {
   slug: "minimo",
@@ -111,10 +115,17 @@ describe("VenueCard", () => {
   });
 
   it("con tour muestra Recorrer el salón junto al WhatsApp del hero", () => {
+    vi.stubEnv("NEXT_PUBLIC_TOUR_ENABLED", "true");
     render(<VenueCard venue={{ ...minimalVenue, tour: { scene: "barbatos" } }} />);
     const actions = screen.getByTestId("hero-actions");
     expect(within(actions).getByRole("link", { name: "Consultanos por WhatsApp" })).toBeInTheDocument();
     expect(within(actions).getByRole("button", { name: "Recorrer el salón" })).toBeInTheDocument();
+  });
+
+  it("con tour pero sin NEXT_PUBLIC_TOUR_ENABLED=true no muestra el botón del recorrido (oculto hasta terminarlo)", () => {
+    vi.stubEnv("NEXT_PUBLIC_TOUR_ENABLED", "");
+    render(<VenueCard venue={{ ...minimalVenue, tour: { scene: "barbatos" } }} />);
+    expect(screen.queryByRole("button", { name: "Recorrer el salón" })).not.toBeInTheDocument();
   });
 
   it("sin tour no muestra el botón del recorrido", () => {

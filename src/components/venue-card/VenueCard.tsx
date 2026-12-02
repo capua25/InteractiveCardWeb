@@ -12,6 +12,10 @@ import { Location } from "@/components/location/Location";
 import { FinalCta } from "@/components/cta/FinalCta";
 import { Footer } from "@/components/footer/Footer";
 
+// The 3D tour is hidden until it is finished: build with NEXT_PUBLIC_TOUR_ENABLED=true to show "Recorrer el salón"
+// (the e2e server does). Read at render so tests can toggle it; Next inlines the value at build time.
+const tourEnabled = () => process.env.NEXT_PUBLIC_TOUR_ENABLED === "true";
+
 export function VenueCard({ venue }: { venue: Venue }) {
   // Un único link para hero, CTA final, footer y botón flotante.
   const whatsappHref = buildWhatsAppLink(venue.whatsapp.phone, venue.whatsapp.message);
@@ -29,7 +33,7 @@ export function VenueCard({ venue }: { venue: Venue }) {
           image={venue.hero.image}
           whatsappHref={whatsappHref}
           tourLauncher={
-            venue.tour ? <TourLauncher scene={venue.tour.scene} venueName={venue.name} theme={venue.theme} /> : undefined
+            venue.tour && tourEnabled() ? <TourLauncher scene={venue.tour.scene} venueName={venue.name} theme={venue.theme} /> : undefined
           }
         />
         <main>
