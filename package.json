@@ -12,7 +12,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "trees:generate": "node scripts/trees/generate.mjs"
   },
   "dependencies": {
     "motion": "14.3.0",
@@ -22,6 +23,7 @@
     "three": "0.186.1"
   },
   "devDependencies": {
+    "@dgreenheck/ez-tree": "1.1.0",
     "@playwright/test": "1.64.1",
     "@tailwindcss/turbopack": "^4",
     "@testing-library/dom": "10.4.2",
@@ -33,6 +35,7 @@
     "@types/react-dom": "^19",
     "@types/three": "0.186.0",
     "@vitejs/plugin-react": "6.1.2",
+    "esbuild": "0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "jsdom": "30.1.3",
