@@ -299,7 +299,7 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
       x0: innerX,
       x1: epX1,
       z0: -(hz - T),
-      z1: back(ep.zFront),
+      z1: back(sw.bar.z1), // llega hasta el extremo +z de la barra (jamba -z de la puerta de la cocina), no hasta la columna
       level: ep.level,
       beam: ep.beam,
       railHeight: ep.railHeight,

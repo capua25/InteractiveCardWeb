@@ -3,7 +3,9 @@ import type { SceneElement } from "@/tour/types";
 import type { BarbatosLayout } from "../layout";
 import { sconce } from "./sconce";
 
-// Galería trasera: piso de cemento, postes, viga gruesa, rollos de cortina y apliques del muro del fondo.
+// Galería trasera: piso de cemento, postes, viga gruesa, rollos de cortina y apliques del muro del fondo. En medium y
+// high cada poste lleva placa de base sobre un dado de mortero y remate, la viga alas de perfil en I y placas de cabeza;
+// en high, además, anclajes y chapas atornilladas en el encuentro del poste con la viga.
 export const gallery: SceneElement<BarbatosLayout> = {
   id: "gallery",
   build({ layout: l, primitives: P, tier }) {
@@ -18,9 +20,19 @@ export const gallery: SceneElement<BarbatosLayout> = {
         // placa de apoyo sobre la losa y placa de remate bajo la viga
         g.add(P.box(0.2, 0.012, 0.2, "metal", [x, 0.12 + 0.006, zPosts]));
         g.add(P.box(0.2, 0.012, 0.2, "metal", [x, postHeight - fasciaHeight - 0.006, zPosts]));
+        g.add(P.box(0.24, 0.02, 0.24, "cement", [x, 0.12 + 0.01 - 0.0095, zPosts], { noShadow: true })); // dado de mortero bajo la placa
+      }
+      if (tier === "high") {
+        for (const dx of [-1, 1]) for (const dz of [-1, 1]) g.add(P.cyl(0.011, 0.03, "metal", [x + dx * 0.08, 0.12 + 0.012 + 0.015, zPosts + dz * 0.08], 6)); // anclajes
+        for (const s of [-1, 1]) g.add(P.box(0.012, 0.22, 0.12, "metal", [x + s * 0.066, postHeight - fasciaHeight - 0.12, zPosts])); // chapas del encuentro poste-viga
       }
     }
     g.add(P.box(2 * hx, fasciaHeight, 0.16, "metal", [0, postHeight - fasciaHeight / 2, zPosts]));
+    if (tier !== "low") {
+      // alas de la viga (sección en I) y placas de cabeza en los dos extremos
+      for (const dy of [-1, 1]) g.add(P.box(2 * hx, 0.012, 0.22, "metal", [0, postHeight - fasciaHeight / 2 + dy * (fasciaHeight / 2 + 0.006), zPosts]));
+      for (const x of [-hx - 0.006, hx + 0.006]) g.add(P.box(0.012, fasciaHeight + 0.024, 0.22, "metal", [x, postHeight - fasciaHeight / 2, zPosts]));
+    }
     // Rollos de lona (estáticos): uno por tramo, con el eje a lo largo de x.
     for (const bay of curtains.bays) {
       const roll = P.cyl(rollRadius, bay.x1 - bay.x0, "canvas", [(bay.x0 + bay.x1) / 2, topY - rollRadius, curtains.z]);

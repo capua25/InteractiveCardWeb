@@ -20,7 +20,7 @@ describe("ELEMENTS de Barbato's", () => {
 
   it("registra los elementos del v6 en orden", () => {
     expect(ELEMENTS.map((e) => e.id)).toEqual([
-      "ground", "patio", "forecourt", "front-wall", "back-wall", "gables", "south-wall", "entrepiso", "bar", "plinth", "floor", "chimney", "ac-units", "trusses",
+      "ground", "patio", "forecourt", "front-wall", "back-wall", "gables", "south-wall", "entrepiso", "column", "bar", "plinth", "corners", "floor", "chimney", "ac-units", "trusses",
       "roof", "annex", "kitchen", "kitchen-ceiling", "annex-roof", "annex-chimney", "pergola", "gallery", "gallery-roof", "gallery-curtains", "park", "fire-pit", "vegetation", "garland", "tables", "mannequin",
     ]);
   });

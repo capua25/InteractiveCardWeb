@@ -24,6 +24,27 @@ describe("primitives", () => {
     expect(m.parent).toBeNull();
   });
 
+  it("beam une dos puntos con una caja de sección w × d (patas abiertas, riostras) y marca noShadow", () => {
+    const a: [number, number, number] = [0.1, 0.45, 0.2];
+    const b: [number, number, number] = [0.3, 0, 0.35];
+    const m = P.beam(a, b, 0.02, 0.03, "chair", { noShadow: true });
+    m.updateMatrixWorld(true);
+    const g = m.geometry as THREE.BoxGeometry;
+    expect(g.parameters.width).toBe(0.02);
+    expect(g.parameters.depth).toBe(0.03);
+    expect(g.parameters.height).toBeCloseTo(new THREE.Vector3(...a).distanceTo(new THREE.Vector3(...b)), 6);
+    // los dos extremos del eje de la caja caen sobre a y b
+    const end = new THREE.Vector3(0, g.parameters.height / 2, 0).applyMatrix4(m.matrixWorld);
+    const start = new THREE.Vector3(0, -g.parameters.height / 2, 0).applyMatrix4(m.matrixWorld);
+    expect(start.distanceTo(new THREE.Vector3(...a))).toBeLessThan(1e-6);
+    expect(end.distanceTo(new THREE.Vector3(...b))).toBeLessThan(1e-6);
+    expect(m.material).toBe(M("chair"));
+    expect(m.userData.noShadow).toBe(true);
+    // vertical (sin rotación) y de largo cero no rompen
+    expect(() => P.beam([0, 0, 0], [0, 1, 0], 0.1, 0.1, "metal")).not.toThrow();
+    expect(() => P.beam([1, 1, 1], [1, 1, 1], 0.1, 0.1, "metal")).not.toThrow();
+  });
+
   it("frame arma ventana 3×3, ventanal 6×3 y puerta doble con vidrio", () => {
     expect(P.frame("z", 0, 0, 1.2, 1.7, 1.7, 0.3).children).toHaveLength(9);
     expect(

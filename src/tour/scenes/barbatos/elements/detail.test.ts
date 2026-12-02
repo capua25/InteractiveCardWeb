@@ -71,17 +71,19 @@ describe("S2: la columna acanalada queda cerca de la ventana de 3 × 3 (fotos 06
     const midZ = (S.corridor.z0 + S.corridor.z1) / 2;
     expect((S.column.z0 + S.column.z1) / 2).toBeCloseTo(midZ, 6);
     // rayo desde el salón hacia −x a la altura de los ojos: pega primero en la columna
-    const entrepiso = build("entrepiso", "low");
+    const column = build("column", "low");
     const gables = build("gables", "low");
     const ray = new THREE.Raycaster(new THREE.Vector3(-3, 1.2, midZ), new THREE.Vector3(-1, 0, 0));
-    const hit = ray.intersectObjects([entrepiso, gables], true)[0];
-    expect(hit.object.parent === entrepiso || entrepiso.getObjectById(hit.object.id) !== undefined).toBe(true);
+    const hit = ray.intersectObjects([column, gables], true)[0];
+    expect(hit.object.parent === column || column.getObjectById(hit.object.id) !== undefined).toBe(true);
     expect(hit.point.x).toBeGreaterThan(S.column.x0 - 1e-6);
     // la puerta de la cocina queda al lado del pasillo (0,35 m de muro) y la barra arranca en su jamba −z
     expect(S.corridor.z0 - S.kitchenDoor.z1).toBeCloseTo(0.35, 6);
     expect(S.bar.z1).toBeCloseTo(S.kitchenDoor.z0, 6);
     expect(S.bar.z0).toBeCloseTo(S.entrepiso.z0, 6);
-    expect(S.entrepiso.z1).toBeCloseTo(S.column.z1, 6);
+    // la columna es exenta: el entrepiso termina en la barra y no llega hasta ella
+    expect(S.entrepiso.z1).toBeCloseTo(S.bar.z1, 6);
+    expect(S.column.z0).toBeGreaterThan(S.entrepiso.z1);
   });
 });
 
@@ -190,7 +192,8 @@ describe("S2: techo", () => {
     for (const tier of ["medium", "high"] as const) {
       const o = build("roof", tier);
       expect(meshes(o, "trim", tier)).toHaveLength(4); // 2 faldones × 2 hastiales
-      expect(meshes(o, "metal", tier)).toHaveLength(2); // tabica de cada alero
+      const fascia = meshes(o, "metal", tier).filter((m) => Math.abs(size(m).x - (2 * L.hall.hx + 2 * L.roof.gableOverhang)) < 0.05 && Math.abs(size(m).y - 0.14) < 0.03);
+      expect(fascia).toHaveLength(2); // tabica de cada alero, ahora de 4 cm de espesor
       const ridge = meshes(o, "roof", tier).filter((m) => m.geometry.type === "BoxGeometry" && Math.abs(size(m).x - (2 * L.hall.hx + 2 * L.roof.gableOverhang)) < 0.05 && size(m).z < 0.5);
       expect(ridge.length).toBeGreaterThanOrEqual(2);
     }
@@ -203,15 +206,20 @@ describe("S2: techo", () => {
 });
 
 describe("S2: cerchas, zócalo, apliques, barra y pendants", () => {
-  it("las cerchas suman cartelas en medium y bulones en high", () => {
-    const n = (tier: QualityTier) => meshes(build("trusses", tier), "metal", tier).length;
+  it("las cerchas suman cartelas y placas de apoyo en medium y high, con bulones desde medium (cuatro por cartela en high)", () => {
+    const parts = (tier: QualityTier) => meshes(build("trusses", tier), "metal", tier);
+    const bolts = (tier: QualityTier) => parts(tier).filter((m) => m.name === "truss-bolt").length;
     const trusses = L.trussesX.length;
-    expect(n("medium")).toBe(n("low") + trusses * 4 * 2);
-    expect(n("high")).toBe(n("medium") + trusses * 4 * 2 * 2);
+    expect(bolts("low")).toBe(0);
+    expect(bolts("medium")).toBe(trusses * (4 * 2 * 2 + 2 * 2)); // 2 bulones por cartela (4 cartelas × 2 lados) + 2 por placa de apoyo (2 muros)
+    expect(bolts("high")).toBe(trusses * (4 * 2 * 4 + 2 * 2));
+    const plates = (tier: QualityTier) => parts(tier).filter((m) => m.name !== "truss-bolt").length;
+    expect(plates("medium")).toBe(plates("low") + trusses * (4 * 2 + 2)); // 8 cartelas + 2 placas de apoyo por cercha
+    expect(plates("high")).toBe(plates("medium"));
   });
   it("el zócalo de piedra suma una hilada de coronamiento que vuela 2 cm (medium y high)", () => {
     const low = meshes(build("plinth", "low"), "stone", "low");
-    const med = meshes(build("plinth", "medium"), "stone", "medium");
+    const med = meshes(build("plinth", "medium"), "stone", "medium").filter((m) => !m.name); // sin las hiladas y chaflanes de geometría
     expect(med.length).toBe(2 * low.length);
     const top = (arr: THREE.Mesh[]) => Math.max(...arr.map((m) => new THREE.Box3().setFromObject(m).max.y));
     expect(top(med)).toBeCloseTo(top(low) + 0.04, 6);
@@ -234,32 +242,38 @@ describe("S2: cerchas, zócalo, apliques, barra y pendants", () => {
   });
   it("los listones de la columna y del paño acanalado también son geometría en high", () => {
     const flutes = (id: string, tier: QualityTier) => meshes(build(id, tier), "metal", tier).filter((m) => Math.abs(size(m).x - 0.05) < 1e-6 || Math.abs(size(m).z - 0.05) < 1e-6).length;
-    expect(flutes("entrepiso", "high")).toBeGreaterThan(flutes("entrepiso", "medium") + 16);
+    expect(flutes("column", "high")).toBeGreaterThan(flutes("column", "medium") + 16);
     expect(flutes("south-wall", "high")).toBeGreaterThan(flutes("south-wall", "medium") + 8);
   });
   it("los péndulos de medium y high llevan casquillo dorado y roseta; high, pantalla más redonda", () => {
     const n = L.south.pendants.zs.length;
     expect(meshes(build("bar", "low"), "brass", "low")).toHaveLength(0);
-    expect(meshes(build("bar", "medium"), "brass", "medium")).toHaveLength(n);
-    const cone = (tier: QualityTier) => {
+    expect(meshes(build("bar", "medium"), "brass", "medium")).toHaveLength(2 * n); // casquillo y tuerca
+    // la pantalla de medium y high es de revolución con espesor; la de low sigue siendo un cono
+    const shadeSegments = (tier: QualityTier) => {
       let segs = 0;
       build("bar", tier).traverse((o) => {
         const g = (o as THREE.Mesh).geometry;
-        if ((o as THREE.Mesh).isMesh && g.type === "ConeGeometry") segs = (g as THREE.ConeGeometry).parameters.radialSegments;
+        if ((o as THREE.Mesh).isMesh && g.type === "LatheGeometry") segs = (g as THREE.LatheGeometry).parameters.segments;
       });
       return segs;
     };
-    expect(cone("high")).toBeGreaterThan(cone("medium"));
+    expect(shadeSegments("low")).toBe(0);
+    expect(shadeSegments("high")).toBeGreaterThan(shadeSegments("medium"));
   });
   it("el hastial sur suma rejilla del split, conducto y cajas de paso (medium y high); low no", () => {
     const m = (tier: QualityTier) => meshes(build("south-wall", tier), "metal", tier).length;
     expect(m("medium")).toBeGreaterThanOrEqual(m("low") + 5);
   });
   it("los postes de la galería y del entrepiso llevan placas de apoyo en medium y high", () => {
-    const g = (tier: QualityTier) => meshes(build("gallery", tier), "metal", tier).length;
-    expect(g("medium")).toBe(g("low") + 2 * L.gallery.postsX.length + L.backSconcesX.length); // + la placa de cada aplique
-    const e = (tier: QualityTier) => meshes(build("entrepiso", tier), "metal", tier).length;
-    expect(e("medium")).toBe(e("low") + L.south.entrepiso.posts.length);
+    const plates = (id: string, tier: QualityTier) => meshes(build(id, tier), "metal", tier).filter((m) => {
+      const s = size(m);
+      return Math.abs(s.x - 0.2) < 1e-6 && Math.abs(s.y - 0.012) < 1e-6 && s.z <= 0.2 + 1e-6 && s.z >= 0.1 - 1e-6; // el poste de la cabecera del entrepiso queda al ras: su placa es más corta en z
+    }).length;
+    expect(plates("gallery", "low")).toBe(0);
+    expect(plates("gallery", "medium")).toBe(2 * L.gallery.postsX.length); // apoyo y remate de cada poste
+    expect(plates("entrepiso", "low")).toBe(0);
+    expect(plates("entrepiso", "medium")).toBe(L.south.entrepiso.posts.length);
   });
 });
 

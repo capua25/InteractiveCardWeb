@@ -84,8 +84,9 @@ export type BarbatosDimensions = {
     paneWindow: { z: number; width: number; sill: number; height: number }; // ventana de 3 × 3 paños, lado +z
     flutedWall: { z: number; width: number; height: number }; // paño acanalado pegado al hastial
     ac: { z: number; y: number; w: number; h: number; d: number }; // split interior en lo alto
-    entrepiso: { level: number; depth: number; zFront: number; beam: number; railHeight: number; joistSpacing: number; postZs: number[] };
-    column: { z: number; width: number; depth: number }; // columna acanalada delante del hueco del pasillo (centrada en él); su frente = frente del entrepiso
+    // el entrepiso ocupa solo el largo de la barra: del muro -z al extremo +z de la barra (la jamba -z de la puerta de la cocina)
+    entrepiso: { level: number; depth: number; beam: number; railHeight: number; joistSpacing: number; postZs: number[] };
+    column: { z: number; width: number; depth: number }; // columna acanalada exenta delante del hueco del pasillo (centrada en él); su cara del salón (x) es la del frente del entrepiso
     bar: { z0: number; z1: number; depth: number; fromWall: number; height: number; topThickness: number; topOverhang: number };
     pendants: { count: number; zFirst: number; step: number; y: number; shadeRadius: number; shadeHeight: number };
   };
@@ -246,7 +247,7 @@ export const BARBATOS_DIMENSIONS: BarbatosDimensions = {
     paneWindow: { z: 2.15, width: 1.3, sill: 1.0, height: 1.5 },
     flutedWall: { z: 3.325, width: 0.75, height: 2.4 },
     ac: { z: 0.05, y: 4.3, w: 1.05, h: 0.3, d: 0.22 },
-    entrepiso: { level: 2.7, depth: 3, zFront: 1.95, beam: 0.2, railHeight: 1, joistSpacing: 0.6, postZs: [-0.3, -4.6] },
+    entrepiso: { level: 2.7, depth: 3, beam: 0.2, railHeight: 1, joistSpacing: 0.6, postZs: [-0.35, -4.6] },
     column: { z: 1.55, width: 0.8, depth: 0.4 },
     bar: { z0: -4.7, z1: -0.3, depth: 0.55, fromWall: 1.1, height: 1.05, topThickness: 0.05, topOverhang: 0.05 },
     pendants: { count: 5, zFirst: -1.1, step: -0.8, y: 2.05, shadeRadius: 0.2, shadeHeight: 0.14 },

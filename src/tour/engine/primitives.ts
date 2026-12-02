@@ -24,6 +24,8 @@ export type BoxOpts = { rx?: number; ry?: number; noShadow?: boolean };
 export type Primitives = {
   box(w: number, h: number, d: number, key: MaterialKey, at: Vec3, opts?: BoxOpts): THREE.Mesh;
   cyl(r: number, h: number, key: MaterialKey, at: Vec3, segments?: number): THREE.Mesh;
+  // Pieza de sección rectangular `w` × `d` que va del punto `a` al punto `b` (patas abiertas, riostras, caños inclinados).
+  beam(a: Vec3, b: Vec3, w: number, d: number, key: MaterialKey, opts?: Pick<BoxOpts, "noShadow">): THREE.Mesh;
   extrudeWall(shape: THREE.Shape, depth: number, key: MaterialKey): THREE.Mesh;
   rectHole(x0: number, y0: number, x1: number, y1: number): THREE.Path;
   frame(
@@ -77,6 +79,19 @@ export function createPrimitives(M: MaterialFactory): Primitives {
     return m;
   };
 
+  const Y_AXIS = new THREE.Vector3(0, 1, 0);
+  const beam: Primitives["beam"] = (a, b, w, d, key, opts = {}) => {
+    const dir = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    const len = Math.max(dir.length(), 1e-6);
+    const geo = new THREE.BoxGeometry(w, len, d);
+    scaleBoxUV(geo, w, len, d, UNIT[key] ?? 1);
+    const m = new THREE.Mesh(geo, M(key));
+    m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+    m.quaternion.setFromUnitVectors(Y_AXIS, dir.divideScalar(len));
+    if (opts.noShadow) m.userData.noShadow = true;
+    return m;
+  };
+
   const extrudeWall: Primitives["extrudeWall"] = (shape, depth, key) => {
     const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
     const unit = UNIT[key] ?? 1;
@@ -106,13 +121,18 @@ export function createPrimitives(M: MaterialFactory): Primitives {
     const frameKey = opts.frameKey ?? "metal";
     const glassKey = opts.glassKey ?? "glass";
     // `n` = posición sobre el eje normal al muro (por omisión, el centro del muro)
-    const put = (a: number, y: number, sa: number, sy: number, key: MaterialKey = frameKey, depth = fd, n = wallMid) => {
-      group.add(
-        axis === "z"
-          ? box(sa, sy, depth, key, [a, y, n])
-          : box(depth, sy, sa, key, [n, y, a]),
-      );
+    const put = (a: number, y: number, sa: number, sy: number, key: MaterialKey = frameKey, depth = fd, n = wallMid, name?: string) => {
+      const m = axis === "z" ? box(sa, sy, depth, key, [a, y, n]) : box(depth, sy, sa, key, [n, y, a]);
+      if (name) m.name = name;
+      group.add(m);
     };
+    // cilindro vertical (bisagras) en la posición (a, n) del plano del muro
+    const putCyl = (a: number, y: number, r: number, h: number, n: number, name: string, seg = 6) => {
+      const m = cyl(r, h, "metal", axis === "z" ? [a, y, n] : [n, y, a], seg);
+      m.name = name;
+      group.add(m);
+    };
+    if (opts.door) group.name = "door-frame";
     const yc = y0 + h / 2;
     put(c - w / 2 + ft / 2, yc, ft, h); // jambas
     put(c + w / 2 - ft / 2, yc, ft, h);
@@ -131,8 +151,8 @@ export function createPrimitives(M: MaterialFactory): Primitives {
     } else {
       const cols = opts.cols || 3;
       const rows = opts.rows || 3; // cuadrícula
-      for (let k = 1; k < cols; k++) put(c - w / 2 + (k * w) / cols, yc, mw, h, frameKey, md);
-      for (let k = 1; k < rows; k++) put(c, y0 + (k * h) / rows, w, mw, frameKey, md);
+      for (let k = 1; k < cols; k++) put(c - w / 2 + (k * w) / cols, yc, mw, h, frameKey, md, wallMid, "mullion");
+      for (let k = 1; k < rows; k++) put(c, y0 + (k * h) / rows, w, mw, frameKey, md, wallMid, "mullion");
     }
     put(c, yc, w - 2 * ft, h - (opts.door ? ft : 2 * ft), glassKey, 0.02);
     if (!rich) return group;
@@ -156,11 +176,50 @@ export function createPrimitives(M: MaterialFactory): Primitives {
       const n = wallMid + opts.sill.side * (wallThickness / 2 + proj / 2 - 0.01);
       put(c, y0 - cw - 0.02, w + 2 * cw + 0.1, 0.04, opts.sill.key ?? "cement", proj + 0.01, n);
     }
-    // manijas verticales (puertas)
+    // manijas verticales (puertas): barra con dos soportes que la separan de la hoja
     if (opts.door && opts.handles) {
       for (const side of [-1, 1]) {
         const n = wallMid + side * (wallThickness / 2 + 0.06);
-        for (const dx of [-1, 1]) put(c + dx * 0.09, y0 + 1.0, 0.03, 0.5, "metal", 0.03, n);
+        const nPost = wallMid + side * (wallThickness / 2 + 0.03);
+        for (const dx of [-1, 1]) {
+          put(c + dx * 0.09, y0 + 1.0, 0.03, 0.5, "metal", 0.03, n, "handle");
+          for (const dy of [-0.2, 0.2]) put(c + dx * 0.09, y0 + 1.0 + dy, 0.02, 0.02, "metal", 0.06, nPost, "handle-post");
+        }
+      }
+    }
+    if (opts.door) {
+      // hojas: largueros exteriores, travesaño alto, zócalo macizo (el panel de abajo) y un montante de vidrio por hoja
+      const sw = 0.05;
+      const inner = w - 2 * ft;
+      for (const sx of [-1, 1]) {
+        put(c + sx * (w / 2 - ft - sw / 2), yc - ft / 2, sw, h - ft, frameKey, 0.07, wallMid, "stile");
+        put(c + sx * (w / 4), yc, 0.03, h - ft, frameKey, 0.05, wallMid, "muntin");
+      }
+      put(c, y0 + h - ft - 0.03, inner, 0.06, frameKey, 0.07, wallMid, "rail");
+      put(c, y0 + 0.2, inner, 0.4, frameKey, 0.06, wallMid, "panel");
+      // umbral de chapa que cruza el hueco
+      put(c, y0 + 0.01, w, 0.02, frameKey, wallThickness + 0.1, wallMid, "threshold");
+      // 3 bisagras por hoja, vistas de ambos lados
+      for (const sx of [-1, 1]) {
+        for (const hy of [0.3, h / 2, h - 0.35]) {
+          for (const side of [-1, 1]) putCyl(c + sx * (w / 2 - ft + 0.005), y0 + hy, 0.014, 0.11, wallMid + side * 0.04, "hinge", tier === "high" ? 8 : 6);
+        }
+      }
+    } else {
+      // ventana: hoja con perfil escalonado (el marco fijo queda más hondo que la hoja) y manija de cierre del lado interior
+      const sw = 0.035;
+      const sd = 0.06;
+      put(c - w / 2 + ft + sw / 2, yc, sw, h - 2 * ft, frameKey, sd, wallMid, "sash");
+      put(c + w / 2 - ft - sw / 2, yc, sw, h - 2 * ft, frameKey, sd, wallMid, "sash");
+      put(c, y0 + h - ft - sw / 2, w - 2 * ft - 2 * sw, sw, frameKey, sd, wallMid, "sash");
+      put(c, y0 + ft + sw / 2, w - 2 * ft - 2 * sw, sw, frameKey, sd, wallMid, "sash");
+      const faces = opts.sill ? [-opts.sill.side] : [-1, 1]; // la manija va del lado de adentro
+      for (const side of faces) {
+        const nBase = wallMid + side * (sd / 2 + 0.004);
+        const nLever = wallMid + side * (sd / 2 + 0.014);
+        const hx = c + w / 2 - ft - sw / 2;
+        put(hx, yc, 0.03, 0.09, "metal", 0.008, nBase, "window-handle");
+        put(hx, yc - 0.03, 0.012, 0.07, "metal", 0.014, nLever, "window-handle");
       }
     }
     if (tier === "high") {
@@ -181,5 +240,5 @@ export function createPrimitives(M: MaterialFactory): Primitives {
     return group;
   };
 
-  return { box, cyl, extrudeWall, rectHole, frame };
+  return { box, cyl, beam, extrudeWall, rectHole, frame };
 }

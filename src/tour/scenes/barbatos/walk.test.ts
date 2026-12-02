@@ -273,6 +273,16 @@ describe("hastial sur: barra, columna y entrepiso", () => {
     expect(reachable(emptyHall, W.spawn).has(kitchenDoorFront)).toBe(true);
   });
 
+  it("S3: entre el extremo de la barra y la columna exenta no hay postes del entrepiso y se camina, con y sin mobiliario", () => {
+    expect(Math.max(...S.entrepiso.posts.map((p) => p.z))).toBeLessThanOrEqual(S.entrepiso.z1 - 0.05 + 1e-9); // ningún poste más allá del final del entrepiso
+    const gapZ = (S.bar.z1 + S.column.z0) / 2;
+    for (const w of [world, emptyHall]) {
+      expect(isFree({ x: S.column.x1 - 0.2, z: gapZ }, w), "bajo el borde del entrepiso, entre la barra y la columna").toBe(true);
+      expect(isFree({ x: S.column.x1 + 0.4, z: S.column.z0 + 0.1 }, w)).toBe(true);
+    }
+    expect(reachable(emptyHall, W.spawn).has({ x: S.column.x1 - 0.2, z: gapZ })).toBe(true);
+  });
+
   it("las filas de mesas dejan un pasillo de ≥ 1.2 m hasta la huella del entrepiso y la barra", () => {
     const f = S.entrepiso;
     const gap = (c: Collider2D) => {
