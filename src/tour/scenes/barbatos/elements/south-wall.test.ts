@@ -81,7 +81,7 @@ describe("S2: hastial sur (−x) con aberturas reales", () => {
     expect(S.kitchenDoor).toMatchObject({ z0: -0.8, z1: 0.15, height: 2.05 });
     // photos 06-08 show ONE frosted pass-through window behind the bar (the second one was an invention)
     expect(S.passWindows).toHaveLength(1);
-    expect(S.passWindows[0]).toMatchObject({ z0: -3.9, z1: -2.95, sill: 1.05, height: 1.35 });
+    expect(S.passWindows[0]).toMatchObject({ z0: -2.15, z1: -1.2, sill: 1.05, height: 1.35 });
     expect(S.paneWindow).toMatchObject({ z0: 2, z1: 3.3, sill: 1.0, height: 1.5 });
   });
 

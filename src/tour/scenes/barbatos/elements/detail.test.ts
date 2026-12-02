@@ -45,9 +45,9 @@ const triangles = (obj: THREE.Object3D) => {
 const size = (m: THREE.Object3D) => new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
 
 // Triángulos de la escena sin vegetación (la geometría de los árboles es de otra tarea) en low, antes del detalle: 18 215
-// y, con la columna corrida 1,5 m (entrepiso y barra más largos: 3 correas, postes de baranda), 18 263. El nivel bajo no
+// y, con la columna corrida 1,5 m (entrepiso y barra más largos: 3 correas, postes de baranda), 18 263, y 18 275 con el 4.º panel LED de la cocina más larga. El nivel bajo no
 // puede pesar más que eso.
-const LOW_TRIANGLES_BEFORE = 18_263;
+const LOW_TRIANGLES_BEFORE = 18_275;
 const sceneTriangles = (tier: QualityTier) =>
   ELEMENTS.filter((e) => e.id !== "vegetation").reduce((sum, e) => sum + triangles(build(e.id, tier)), 0);
 
@@ -271,5 +271,53 @@ describe("S2: materiales y texturas por nivel", () => {
     expect(M("high")("stone").bumpScale).toBeGreaterThan(M("medium")("stone").bumpScale);
     // el relieve nunca se usa en materiales sin mapa
     for (const tier of TIERS) for (const k of Object.keys(BUMP_SCALE[tier]) as MaterialKey[]) expect(M(tier)(k).map).not.toBeNull();
+  });
+});
+
+describe("S2 (follow-up): el pasaplatos junto a la puerta de la cocina (foto 07)", () => {
+  const S = L.south;
+  const K = L.kitchen;
+  const w = S.passWindows[0];
+  it("hay una sola ventana y su jamba +z queda a 0,3–0,5 m de la jamba −z de la puerta, del lado de la barra", () => {
+    expect(S.passWindows).toHaveLength(1);
+    const gap = S.kitchenDoor.z0 - w.z1;
+    expect(gap).toBeGreaterThanOrEqual(0.3);
+    expect(gap).toBeLessThanOrEqual(0.5);
+    expect(w.z0).toBeGreaterThanOrEqual(S.bar.z0);
+    expect(w.z1).toBeLessThanOrEqual(S.bar.z1);
+  });
+  it("los péndulos siguen sobre la barra", () => {
+    expect(S.pendants.zs).toHaveLength(5);
+    for (const z of S.pendants.zs) expect(z > S.bar.z0 && z < S.bar.z1).toBe(true);
+  });
+  it("la mesada pasaplatos queda bajo la ventana, sin tapar la puerta, y una pileta está bajo ella", () => {
+    const c = K.fixtures.passCounter;
+    expect(c.z0).toBeLessThan(w.z0);
+    expect(c.z1).toBeGreaterThanOrEqual(w.z1);
+    expect(c.z1).toBeLessThanOrEqual(S.kitchenDoor.z0 - 0.3); // deja pasar a quien entra por la puerta
+    const sinks = meshes(build("kitchen", "low"), "hearth", "low").filter((m) => Math.abs(size(m).x - 0.45) < 1e-6 && Math.abs(size(m).z - 0.55) < 1e-6);
+    expect(sinks).toHaveLength(2);
+    expect(sinks.some((m) => m.position.z > w.z0 && m.position.z < w.z1)).toBe(true);
+    for (const m of sinks) expect(m.position.z).toBeGreaterThan(c.z0 + 0.3);
+  });
+});
+
+describe("S2 (follow-up): la cocina más larga tiene 4 paneles LED repartidos y luz en todo el largo", () => {
+  const K = L.kitchen;
+  it("4 paneles LED con paso parejo dentro del cuarto", () => {
+    expect(K.leds).toHaveLength(4);
+    const zs = K.leds.map((l) => l.z);
+    const steps = zs.slice(1).map((z, i) => z - zs[i]);
+    for (const s of steps) expect(s).toBeCloseTo(steps[0], 6);
+    for (const l of K.leds) {
+      expect(l.z - l.d / 2).toBeGreaterThan(K.room.z0);
+      expect(l.z + l.d / 2).toBeLessThan(K.room.z1);
+    }
+    expect(meshes(build("kitchen-ceiling", "low"), "led", "low")).toHaveLength(5); // 4 de la cocina + el del pasillo
+  });
+  it("ninguna zona de la cocina queda a más de 3,5 m (en z) de una luz de la cocina, sin sumar luces puntuales", () => {
+    const own = K.lights.filter((p) => p.x < K.room.x1 && p.z < K.room.z1);
+    expect(own).toHaveLength(2);
+    for (let z = K.room.z0; z <= K.room.z1; z += 0.25) expect(Math.min(...own.map((p) => Math.abs(p.z - z)))).toBeLessThanOrEqual(3.5);
   });
 });

@@ -479,7 +479,8 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
     fan: { x: room.x0, y: kd.fan.y, z: room.z0 + kd.fan.v, radius: kd.fan.radius },
     leds: kd.leds.vs.map((v) => ({ x: room.x0 + kd.leds.u, z: room.z0 + v, w: kd.leds.w, d: kd.leds.d })),
     lights: [
-      ...kd.leds.vs.slice(0, 2).map((v, i) => ({ x: room.x0 + kd.leds.u, y: kd.ceilingHeight - 0.4, z: room.z0 + (i === 0 ? v + 0.6 : kd.leds.vs[2] - 0.6), ...kd.light })),
+      // dos luces, cada una en el medio de un par de paneles LED (1-2 y 3-4): repartidas a lo largo de toda la cocina
+      ...[0, 2].map((i) => ({ x: room.x0 + kd.leds.u, y: kd.ceilingHeight - 0.4, z: room.z0 + (kd.leds.vs[i] + kd.leds.vs[i + 1]) / 2, ...kd.light })),
       { x: (corridor.x0 + corridor.x1) / 2, y: kd.ceilingHeight - 0.4, z: (kc.z0 + kc.z1) / 2, ...kd.corridorLight },
     ],
   };
