@@ -1,9 +1,7 @@
 import * as THREE from "three";
-import { LEAF_TRIANGLES, LeafBuffer } from "./leaves";
 
-// Procedural 3D vegetation toolkit: tapered branch tubes, folded leaf quads, and arching blade strips written straight
-// into flat vertex buffers (position, normal, linear vertex colour). Two buffers per scene (bark/twigs and foliage)
-// keep the whole vegetation at two draw calls. Nothing here is random: callers pass their own seeded generator.
+// Procedural 3D toolkit for the plants that are not ez-tree trees (phormium, lavender): tapered tubes, folded leaf quads
+// and arching blade strips written straight into flat vertex buffers (position, normal, linear vertex colour). Nothing here is random: callers pass their own seeded generator.
 
 type V = THREE.Vector3;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -53,8 +51,6 @@ export class MeshBuffers {
     }
   }
 }
-
-export type Path = { points: V[]; radii: number[] };
 
 function perpendicular(t: V): V {
   const a = Math.abs(t.y) < 0.9 ? UP : new THREE.Vector3(1, 0, 0);
@@ -149,47 +145,23 @@ export function addBlade(buf: MeshBuffers, path: V[], widths: number[], side: V,
   }
 }
 
-/** Everything one species run writes: bark/twig buffer, foliage buffer, and the skeleton for tests and attachment. */
+/** Everything one species run writes: a bark/twig buffer and a foliage buffer (the phormium and the lavender). */
 export class TreeKit {
   readonly bark = new MeshBuffers();
   readonly foliage = new MeshBuffers();
-  /** Small instanced leaves (see leaves.ts), drawn as one InstancedMesh. */
-  readonly leaves = new LeafBuffer();
-  /** Every tube skeleton (points + radii), in creation order: the first of each tree is its trunk. */
-  readonly paths: Path[] = [];
-  /** Origin of every leaf spray: always on (or within a leaf length of) a branch tip. */
-  readonly sprays: V[] = [];
 
-  /** Wooden stakes (tutores) tied beside young trees: drawn with the bark but not part of the branch skeleton. */
-  readonly stakes: Path[] = [];
-
-  mark(): { bark: number; foliage: number; leaves: number } {
-    return { bark: this.bark.vertices, foliage: this.foliage.vertices, leaves: this.leaves.count };
+  mark(): { bark: number; foliage: number } {
+    return { bark: this.bark.vertices, foliage: this.foliage.vertices };
   }
 
-  stake(points: V[], radii: number[], sides: number, color: THREE.Color): void {
-    this.stakes.push({ points, radii });
-    addTube(this.bark, points, radii, sides, color);
-  }
-
-  /**
-   * Moves every vertex written since `m` with `fn` (footprint clamp) and lifts anything below the grass back to it.
-   * Leaf instances move with `leafFn` (default `fn`): a leaf extends a few cm past its base, so callers that must
-   * keep leaf tips inside a footprint pass a clamp inset by that much.
-   */
-  confine(m: { bark: number; foliage: number; leaves: number }, fn: (p: V) => void, leafFn: (p: V) => void = fn): void {
+  /** Moves every vertex written since `m` with `fn` (footprint clamp) and lifts anything below the grass back to it. */
+  confine(m: { bark: number; foliage: number }, fn: (p: V) => void): void {
     this.bark.mapFrom(m.bark, (p) => { fn(p); p.y = Math.max(p.y, 0); });
     this.foliage.mapFrom(m.foliage, (p) => { fn(p); p.y = Math.max(p.y, 0.02); });
-    this.leaves.mapFrom(m.leaves, (p) => { leafFn(p); p.y = Math.max(p.y, 0.15); }); // a leaf hangs up to 12 cm below its base
-  }
-
-  tube(points: V[], radii: number[], sides: number, color: THREE.Color): void {
-    this.paths.push({ points, radii });
-    addTube(this.bark, points, radii, sides, color);
   }
 
   get triangles(): number {
-    return this.bark.triangles + this.foliage.triangles + this.leaves.count * LEAF_TRIANGLES;
+    return this.bark.triangles + this.foliage.triangles;
   }
 }
 
