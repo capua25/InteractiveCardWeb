@@ -61,11 +61,11 @@ export function Gallery({ images }: { images: GalleryImage[] }) {
             Galería
           </h2>
         </RevealItem>
-        <ul className="mx-auto grid max-w-md grid-cols-2 gap-3">
+        <ul className="mx-auto grid max-w-5xl grid-flow-dense grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {images.map((image, index) => {
             const featured = featureFirst && index === 0;
             return (
-              <RevealItem as="li" key={image.src} className={featured ? "col-span-2" : undefined}>
+              <RevealItem as="li" key={image.src} className={featured ? "col-span-2 sm:row-span-2" : undefined}>
                 <button
                   type="button"
                   ref={(node) => {
@@ -73,14 +73,14 @@ export function Gallery({ images }: { images: GalleryImage[] }) {
                   }}
                   onClick={() => setView({ index, direction: 0 })}
                   aria-label={`Ampliar imagen: ${image.alt}`}
-                  className={`relative block w-full overflow-hidden rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${featured ? "aspect-[4/3]" : "aspect-square"}`}
+                  className={`relative block w-full overflow-hidden rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${featured ? "aspect-[4/3] sm:aspect-square" : "aspect-square"}`}
                 >
                   <motion.div layoutId={layoutIdFor(image)} transition={entranceSpring} className="absolute inset-0">
                     <Image
                       src={image.src}
                       alt={image.alt}
                       fill
-                      sizes={featured ? "(max-width: 448px) 100vw, 448px" : "(max-width: 448px) 50vw, 224px"}
+                      sizes={featured ? "(min-width: 1024px) 512px, (min-width: 640px) 66vw, 100vw" : "(min-width: 1024px) 256px, (min-width: 640px) 33vw, 50vw"}
                       className="object-cover"
                     />
                   </motion.div>

@@ -46,3 +46,22 @@ test("galería: los botones y el swipe horizontal navegan", async ({ page }) => 
   await expect(dialog.getByText("3 / 14")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(1);
 });
+
+// Columnas de la grilla: tantas como entren, hasta 4 (2 en un teléfono vertical).
+for (const [width, columns] of [
+  [412, 2],
+  [700, 3],
+  [1280, 4],
+  [2560, 4],
+] as const) {
+  test(`galería: con ${width} px de ancho la grilla tiene ${columns} columnas`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/barbatos");
+    await page.getByRole("button", { name: /Abrir la invitación/ }).click();
+    const thumbs = page.getByRole("button", { name: /^Ampliar imagen:/ });
+    await thumbs.first().scrollIntoViewIfNeeded();
+    await expect(thumbs).toHaveCount(14);
+    const xs = await thumbs.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+    expect(new Set(xs).size).toBe(columns);
+  });
+}
