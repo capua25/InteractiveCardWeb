@@ -20,7 +20,7 @@ Branch: feat/tour-detail-and-3d-trees (based on fix/tour-hall-width-and-annex-fr
 | T1 | S3 (foundation) | delegated | done | d668d79 |
 | T2 | S1 | delegated (after T1; parallel with T3 in a worktree) | done (lavender converted in T4, see L8) | see git log |
 | T3 | S2 | delegated (after T1; parallel with T2) | done | 84bafbf, de1d2e8 |
-| T4 | S3 (budgets + tuning per tier on the finished model) | delegated (after T2+T3) | done (verified; parent commits) | |
+| T4 | S3 (budgets + tuning per tier on the finished model) | delegated (after T2+T3) | done | see git log |
 
 ## Log
 
