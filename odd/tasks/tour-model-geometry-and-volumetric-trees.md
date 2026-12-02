@@ -12,13 +12,16 @@ Branches: feat/tour-model-geometry-and-volumetric-trees (main checkout) and feat
 - S3 (user, verbatim): "el balcón ese que hay adentro del salón llega hasta la barra nomás de ancho"
   - CORRECTED (L6): "ancho" means DEPTH (x, how far it projects from the south gable): the entrepiso front ends at the bar's hall-side face. Its length along the wall (z) stays as before (−z wall to the fluted column front). The first implementation (9300473) wrongly shortened the z length.
 
+- S4 (user, verbatim, L10/L12): "los arboles sobre todo los que dan al muro sur son mucho mas frondosos ... descarga algun modelo de internet y replicalo, primero mostramelo" -> approved preview: "si ahora si mejoró".
+  - Trees are generated with @dgreenheck/ez-tree (MIT) using the approved prototype options (session scratchpad eztree/options.js): wall poplars = dense columnar 4.3-4.9 m; lawn trees = young broadleaf ~4.2-4.6 m with greyish trunk and narrower crown; same approach for the other in-lot species and the neighbour tree line. Generated offline into static GLB assets (only the textures actually used), loaded client-side; quality tiers: full variant on high, light variant on medium, cheapest on low. Assumption: ez-tree's bundled leaf/bark textures are covered by the repo's MIT licence (no separate notice found).
+
 ## Tasks
 
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
 | T1 | S1, S3 | delegated (parallel with T2) | done (verified) | 9300473, 4e73de0 |
 | T2 | S2, redirected by L5 (young sparse saplings inside + neighbour tree-line backdrop outside) | delegated (worktree feat/tour-volumetric-trees) | rejected by user (L10); redo with a downloaded/real tree model, preview first | 0c1b6df, f0a9d44 |
-| T3 | S2 (all species, after user approval of T2) | blocked on user approval | pending | |
+| T3 | S4 (all species via ez-tree GLBs, replaces T2's procedural trees and backdrop) | delegated (worktree feat/tour-volumetric-trees) | in progress | |
 
 ## Log
 
@@ -45,3 +48,4 @@ Branches: feat/tour-model-geometry-and-volumetric-trees (main checkout) and feat
 - L9 (T2, writer, f0a9d44): saplings inside (thin, staked, sparse), phormium at wall base, neighbour tree-line backdrop outside (6.5-12 m, canopy down to wall top). vitest 812 passed, tsc/lint clean, playwright 36 passed; parent re-ran elements tests (299 passed). Budgets on this branch: high 132/201 000, medium 132/130 000, low 81/39 500; BACKDROP_TRIANGLES 29 000/22 000/3 500. Must reconcile with T1 (136 calls, building delta) at merge. Open: backdrop 20-30 m behind the wall reads as a separate band from above; low-poly faceted masses. Screenshots scratchpad/trees/final-*.png.
 - L10 (2026-12-02, user, verbatim, on f0a9d44 screenshots): "No están así, los arboles sobre todo los que dan al muro sur son mucho mas frondosos, y ese enfoque no se ve nada bien, descarga algun modelo de internet y replicalo, primero mostramelo"
 - L11 (parent): verified in parque-cesped.jpg: the poplars along the left wall are dense leafy columns ~4-5 m. Poly Haven has no poplar (its trees are 0.3-17 M tri); the Sketchfab Lombardy poplar is CC BY-SA, login-gated, 63k tri. Chosen for the preview: @dgreenheck/ez-tree (MIT, three.js procedural trees with textured leaves, GLB export). Isolated prototype in session scratchpad eztree/; nothing integrated until the user approves.
+- L12 (2026-12-02, user, verbatim, on the ez-tree preview): "si ahora si mejoró". T3 started: integrate ez-tree trees for all species in the trees worktree.
