@@ -21,7 +21,7 @@ Branches: feat/tour-model-geometry-and-volumetric-trees (main checkout) and feat
 |----|-------|-------|--------|--------|
 | T1 | S1, S3 | delegated (parallel with T2) | done (verified) | 9300473, 4e73de0 |
 | T2 | S2, redirected by L5 (young sparse saplings inside + neighbour tree-line backdrop outside) | delegated (worktree feat/tour-volumetric-trees) | rejected by user (L10); redo with a downloaded/real tree model, preview first | 0c1b6df, f0a9d44 |
-| T3 | S4 (all species via ez-tree GLBs, replaces T2's procedural trees and backdrop) | delegated (worktree feat/tour-volumetric-trees) | done, awaiting user decision on triangle cost | ceebdbc, 368175f, 3199553, ecf7968, 2e254a6 |
+| T3 | S4 (all species via ez-tree GLBs, replaces T2's procedural trees and backdrop) | delegated (worktree feat/tour-volumetric-trees) | done (user keeps current spacing/cost) | ceebdbc, 368175f, 3199553, ecf7968, 2e254a6 |
 
 ## Log
 
@@ -51,3 +51,4 @@ Branches: feat/tour-model-geometry-and-volumetric-trees (main checkout) and feat
 - L12 (2026-12-02, user, verbatim, on the ez-tree preview): "si ahora si mejoró". T3 started: integrate ez-tree trees for all species in the trees worktree.
 - L13 (T3, writer): all species + neighbour line from 33 ez-tree GLBs (full/light/lite per tier), generator `npm run trees:generate`, shared webp textures, late-load with redraw, loader failure safe; generator static server fixed (explicit file map, loopback) after an automated security review. vitest 739 passed, tsc/lint clean, build ok, playwright 36 passed; parent re-ran src/tour tests (545 passed). RED not observed per rule (tests written after code). Rendered triangles max: high 841 636 (was ~242k), medium 369 674 (was ~125k), low 78 487 (was ~32k); budgets raised to 140/968 000, 140/425 000, 86/90 300. Downloads per tier ~2.9 / 1.3 / 0.53 MB raw (+166 kB textures). Open: user decision on cost (poplar tier down and/or thinning); quality.spec may read before GLBs load (`data-late-content` on canvas available).
 - L14 (2026-12-02, user, verbatim): "Por que pusiste arboles atras de los muros??" / "PERO SI NADIE TE LO PIDIÓ". The neighbour tree line was the parent's own inference from the photos (L5), never requested. Removed in 2e254a6 (backdrop element, plan, tests, species, 4 GLBs, BACKDROP_TRIANGLES). vitest 718 passed (739 - 21 backdrop tests), tsc/lint clean. Total triangle budgets left as in L13 until the next remeasure.
+- L15 (2026-12-02, user, verbatim, on thinning the poplars to the photo's ~3 m spacing): "No, dejalo asi". Poplar spacing and triangle cost stay as committed. Pending: merge of feat/tour-volumetric-trees with the main feature branch (budgets reconciliation) on user request; quality.spec could wait on canvas data-late-content=ready.
