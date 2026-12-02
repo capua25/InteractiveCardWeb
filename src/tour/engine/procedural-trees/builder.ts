@@ -153,8 +153,6 @@ export function addBlade(buf: MeshBuffers, path: V[], widths: number[], side: V,
 export class TreeKit {
   readonly bark = new MeshBuffers();
   readonly foliage = new MeshBuffers();
-  /** Volumetric foliage masses (closed clumps, see volume.ts): species with a volumetric crown write here, not to `foliage`. */
-  readonly clumps = new MeshBuffers();
   /** Small instanced leaves (see leaves.ts), drawn as one InstancedMesh. */
   readonly leaves = new LeafBuffer();
   /** Every tube skeleton (points + radii), in creation order: the first of each tree is its trunk. */
@@ -162,8 +160,16 @@ export class TreeKit {
   /** Origin of every leaf spray: always on (or within a leaf length of) a branch tip. */
   readonly sprays: V[] = [];
 
-  mark(): { bark: number; foliage: number; clumps: number; leaves: number } {
-    return { bark: this.bark.vertices, foliage: this.foliage.vertices, clumps: this.clumps.vertices, leaves: this.leaves.count };
+  /** Wooden stakes (tutores) tied beside young trees: drawn with the bark but not part of the branch skeleton. */
+  readonly stakes: Path[] = [];
+
+  mark(): { bark: number; foliage: number; leaves: number } {
+    return { bark: this.bark.vertices, foliage: this.foliage.vertices, leaves: this.leaves.count };
+  }
+
+  stake(points: V[], radii: number[], sides: number, color: THREE.Color): void {
+    this.stakes.push({ points, radii });
+    addTube(this.bark, points, radii, sides, color);
   }
 
   /**
@@ -171,10 +177,9 @@ export class TreeKit {
    * Leaf instances move with `leafFn` (default `fn`): a leaf extends a few cm past its base, so callers that must
    * keep leaf tips inside a footprint pass a clamp inset by that much.
    */
-  confine(m: { bark: number; foliage: number; clumps: number; leaves: number }, fn: (p: V) => void, leafFn: (p: V) => void = fn): void {
+  confine(m: { bark: number; foliage: number; leaves: number }, fn: (p: V) => void, leafFn: (p: V) => void = fn): void {
     this.bark.mapFrom(m.bark, (p) => { fn(p); p.y = Math.max(p.y, 0); });
     this.foliage.mapFrom(m.foliage, (p) => { fn(p); p.y = Math.max(p.y, 0.02); });
-    this.clumps.mapFrom(m.clumps, (p) => { fn(p); p.y = Math.max(p.y, 0.02); });
     this.leaves.mapFrom(m.leaves, (p) => { leafFn(p); p.y = Math.max(p.y, 0.15); }); // a leaf hangs up to 12 cm below its base
   }
 
@@ -184,7 +189,7 @@ export class TreeKit {
   }
 
   get triangles(): number {
-    return this.bark.triangles + this.foliage.triangles + this.clumps.triangles + this.leaves.count * LEAF_TRIANGLES;
+    return this.bark.triangles + this.foliage.triangles + this.leaves.count * LEAF_TRIANGLES;
   }
 }
 

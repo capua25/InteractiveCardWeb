@@ -1,40 +1,41 @@
 import * as THREE from "three";
 import type { TreeKit } from "@/tour/engine/procedural-trees/builder";
-import { addClump, clumpSurface, crownShade, type ClumpSpec } from "@/tour/engine/procedural-trees/volume";
-import { pick, unit, V3 } from "./common";
+import { pick, pointAt, STAKE, unit, V3 } from "./common";
 
-/** How the small leaves of a species sit on a clump surface. */
+/** How the small leaves of a species sit on its branches. */
 export type LeafStyle = {
-  length: [number, number]; // m
+  length: [number, number]; // m, at leafScale 1
   aspect: [number, number]; // width / length
   palette: readonly THREE.Color[];
-  down: number; // 0 = leaves follow the surface normal, 1 = strongly hanging
+  up: number; // 0..1: how much leaves lean toward the sky (poplar) ...
+  down: number; // ... or hang down (willow)
 };
 
+/** One small leaf at `at` pointing along `axis`, with a random roll. Colour: light palette with a little variation. */
+export function leaf(kit: TreeKit, R: () => number, at: THREE.Vector3, axis: THREE.Vector3, style: LeafStyle, scale: number, shade = 1): void {
+  const length = (style.length[0] + (style.length[1] - style.length[0]) * R()) * scale;
+  const width = length * (style.aspect[0] + (style.aspect[1] - style.aspect[0]) * R());
+  const face = unit(R).add(V3(0, 0.6, 0));
+  kit.leaves.add(at, axis, face, length, width, pick(R, style.palette).multiplyScalar(shade * (0.92 + 0.16 * R())));
+}
+
 /**
- * Adds one volumetric foliage mass to the kit and `leaves` small leaf instances on its surface. Leaves are placed
- * on the displaced surface (slightly outside it), oriented outward and down with a random tilt, and skip the dark
- * interior and the underside, where nobody would see them. Everything is drawn from `R`: deterministic.
+ * Scatters `count` leaves along a branch from fraction `from` to its tip, alternating sides: each leaf sits on the
+ * branch (within a couple of cm) and points along it, spread outward with a random tilt, and leans up or down.
  */
-export function clump(kit: TreeKit, R: () => number, spec: ClumpSpec, leaves: number, style: LeafStyle): void {
-  addClump(kit.clumps, spec);
-  kit.sprays.push(spec.centre.clone()); // clump anchors sit on a branch skeleton (tests rely on it)
-  for (let i = 0; i < leaves; i++) {
-    let hit = clumpSurface(spec, unit(R));
-    for (let t = 0; t < 6 && crownShade(hit.p, hit.n, spec.crown, spec.crownRadii) < 0.5; t++) hit = clumpSurface(spec, unit(R));
-    const { p, n } = hit;
-    // leaves lie along the surface like roof tiles: the axis is the downhill tangent (plus a little outward and a
-    // random tilt), the face normal stays near the surface normal. Seen edge-on they would read as needles.
-    const down = V3(0, -1, 0);
-    const tangent = down.clone().addScaledVector(n, -down.dot(n));
-    if (tangent.lengthSq() < 1e-4) tangent.copy(unit(R)).addScaledVector(n, -0);
-    tangent.normalize().multiplyScalar(0.4 + 0.6 * style.down).addScaledVector(unit(R), 0.7);
-    const fringe = R() < 0.3; // a share of the leaves stands off the surface to break the silhouette
-    const axis = tangent.addScaledVector(n, fringe ? 1.1 : 0.45).normalize();
-    const face = n.clone().addScaledVector(unit(R), 0.35);
-    const length = style.length[0] + (style.length[1] - style.length[0]) * R() ** 0.6;
-    const width = length * (style.aspect[0] + (style.aspect[1] - style.aspect[0]) * R());
-    const color = pick(R, style.palette).multiplyScalar(crownShade(p, n, spec.crown, spec.crownRadii) * (0.9 + 0.2 * R()));
-    kit.leaves.add(p.addScaledVector(n, fringe ? 0.035 : 0.01), axis, face, length, width, color);
+export function leavesAlong(kit: TreeKit, R: () => number, pts: THREE.Vector3[], count: number, style: LeafStyle, scale: number, from = 0.25): void {
+  for (let i = 0; i < count; i++) {
+    const u = from + (1 - from) * ((i + R() * 0.8) / Math.max(1, count));
+    const at = pointAt(pts, u).addScaledVector(unit(R), 0.015);
+    const tangent = pointAt(pts, Math.min(1, u + 0.1)).sub(pointAt(pts, Math.max(0, u - 0.1))).normalize();
+    const axis = tangent.multiplyScalar(0.5).addScaledVector(unit(R), 0.9).add(V3(0, style.up * 0.6 - style.down * 1.1, 0)).normalize();
+    leaf(kit, R, at, axis, style, scale, 0.8 + 0.3 * u);
   }
+}
+
+/** Wooden stake (tutor) tied beside a young tree: a thin slightly leaning post standing 12 cm off the trunk. */
+export function stake(kit: TreeKit, x: number, z: number, height: number, away: number): void {
+  const dx = Math.cos(away) * 0.12, dz = Math.sin(away) * 0.12;
+  const h = Math.min(height * 0.6, 2.2);
+  kit.stake([V3(x + dx, 0, z + dz), V3(x + dx * 1.05, h * 0.5, z + dz * 1.05), V3(x + dx * 1.1, h, z + dz * 1.1)], [0.014, 0.013, 0.011], 4, STAKE);
 }

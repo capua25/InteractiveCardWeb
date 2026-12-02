@@ -24,11 +24,11 @@ for (const part of ["material.specularColor", "material.specularColorBlended", "
 }
 const NO_SPECULAR = "material.specularColor = vec3( 0.0 );\nmaterial.specularColorBlended = vec3( 0.0 );\nmaterial.specularF90 = 0.0;";
 
-const WRAP = `#include <lights_fragment_end>
+const wrapTerm = (strength: string) => `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
 {
   float wrap = clamp( dot( normal, directionalLights[ 0 ].direction ) * 0.5 + 0.5, 0.0, 1.0 );
-  reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[ 0 ].color * ( wrap * wrap * 0.3 * RECIPROCAL_PI );
+  reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[ 0 ].color * ( wrap * wrap * ${strength} * RECIPROCAL_PI );
 }
 #endif`;
 
@@ -49,7 +49,7 @@ export function volumeFoliageShader(shader: { vertexShader: string; fragmentShad
   for (const part of ["#include <normal_fragment_begin>", "#include <lights_physical_fragment>", "#include <lights_fragment_end>", "#include <common>", "#include <color_fragment>"]) mustContain(f, part, "the fragment shader");
   f = f.replace("#include <normal_fragment_begin>", KEEP_NORMALS + leafSky)
     .replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>\n${NO_SPECULAR}`)
-    .replace("#include <lights_fragment_end>", WRAP);
+    .replace("#include <lights_fragment_end>", wrapTerm(mottle ? "0.3" : "0.6")); // leaves (thin, light) glow more than the lumpy masses
   if (mottle) {
     let v = shader.vertexShader;
     mustContain(v, "#include <begin_vertex>", "the vertex shader");

@@ -12,23 +12,21 @@ export const GOLDEN = Math.PI * (3 - Math.sqrt(5));
  * (still real 3D, no cards). The number of meshes never changes with the tier: bark and foliage are one mesh each.
  */
 /**
- * Volumetric crown detail per tier (poplar and willow, see crown.ts): closed noise-displaced clumps plus small
- * instanced leaves. High: fine clumps, the most leaves. Medium: coarser clumps, about half the leaf instances.
- * Low: coarse clumps only, no instanced leaves (cheap).
+ * Young-tree detail per tier (poplar, willow, lawn trees; see crown.ts): thin branches carrying small instanced
+ * leaves, sparse so the sky shows through. High: full. Medium: about half the leaf instances. Low: the cheapest
+ * version that still reads as a leafy young tree (few, larger leaves).
  */
-export type CrownDetail = {
-  sub: 0 | 1 | 2; // icosphere subdivisions of the visible clumps (20 / 80 / 320 triangles)
-  coreSub: 0 | 1 | 2; // same for the interior core clumps of a column
-  levels: number; // poplar: clump levels along the leader
-  ring: number; // poplar: clumps per level around the leader
-  leaves: number; // leaf instances per visible clump (0 = none)
-  drapes: number; // willow: hanging masses per limb
-  strands: number; // willow: whips per tree
-  strandLeaves: number; // willow: leaf instances per whip
+export type YoungDetail = {
+  branches: number; // multiplier on the species' branch count
+  twigs: number; // side twigs per branch
+  leafPerM: number; // leaf instances per metre of branch
+  leafScale: number; // leaf size multiplier (low: fewer, larger leaves; high and medium keep real size)
+  whips: number; // willow: whips per tree
+  whipLeaves: number; // willow: leaf instances per whip
 };
 
 export type TierDetail = {
-  crown: CrownDetail;
+  young: YoungDetail;
   density: number; // multiplier on limb and spray counts (species base counts are the high values)
   sides: { trunk: number; limb: number; twig: number }; // radial segments of the tubes
   segs: number; // segments along a limb
@@ -43,16 +41,21 @@ export type TierDetail = {
 };
 
 export const TREE_DETAIL = {
-  high: { crown: { sub: 1, coreSub: 0, levels: 10, ring: 2, leaves: 40, drapes: 4, strands: 110, strandLeaves: 18 }, density: 1, sides: { trunk: 7, limb: 4, twig: 3 }, segs: 3, sprays: 4, leaves: 5, leafScale: 1, strands: 60, strandLeaves: 9, blades: 14, bladeRows: 7, leafShadows: true },
-  medium: { crown: { sub: 1, coreSub: 0, levels: 5, ring: 2, leaves: 38, drapes: 3, strands: 60, strandLeaves: 10 }, density: 0.6, sides: { trunk: 6, limb: 3, twig: 3 }, segs: 2, sprays: 3, leaves: 4, leafScale: 1.3, strands: 34, strandLeaves: 6, blades: 9, bladeRows: 5, leafShadows: true },
-  low: { crown: { sub: 0, coreSub: 0, levels: 4, ring: 2, leaves: 0, drapes: 2, strands: 20, strandLeaves: 0 }, density: 0.36, sides: { trunk: 5, limb: 3, twig: 3 }, segs: 2, sprays: 2, leaves: 3, leafScale: 1.5, strands: 16, strandLeaves: 3, blades: 6, bladeRows: 4, leafShadows: false },
+  high: { young: { branches: 1, twigs: 1, leafPerM: 62, leafScale: 1, whips: 44, whipLeaves: 11 }, density: 1, sides: { trunk: 7, limb: 4, twig: 3 }, segs: 3, sprays: 4, leaves: 5, leafScale: 1, strands: 60, strandLeaves: 9, blades: 14, bladeRows: 7, leafShadows: true },
+  medium: { young: { branches: 0.7, twigs: 1, leafPerM: 37, leafScale: 1, whips: 26, whipLeaves: 7 }, density: 0.6, sides: { trunk: 6, limb: 3, twig: 3 }, segs: 2, sprays: 3, leaves: 4, leafScale: 1.3, strands: 34, strandLeaves: 6, blades: 9, bladeRows: 5, leafShadows: true },
+  low: { young: { branches: 0.5, twigs: 0, leafPerM: 11, leafScale: 2.2, whips: 12, whipLeaves: 3 }, density: 0.36, sides: { trunk: 5, limb: 3, twig: 3 }, segs: 2, sprays: 2, leaves: 3, leafScale: 1.5, strands: 16, strandLeaves: 3, blades: 6, bladeRows: 4, leafShadows: false },
 } as const satisfies Record<QualityTier, TierDetail>;
 
 export const BARK = new THREE.Color("#6b645a");
+export const STAKE = new THREE.Color("#a58b64");
 export const PALETTES = {
   poplar: ["#4a7a35", "#55883a", "#3f6a2e", "#6d9a44", "#5f8a35"].map((c) => new THREE.Color(c)),
   young: ["#5f9040", "#6fa047", "#4f7e35", "#82aa4c"].map((c) => new THREE.Color(c)),
   willow: ["#7d9d3f", "#8fae4a", "#6f8f38", "#a0b857"].map((c) => new THREE.Color(c)),
+  // young trees in the photos: light, yellow-green, translucent leaves
+  youngPoplar: ["#a3bf52", "#93b247", "#b0c860", "#9ab84e"].map((c) => new THREE.Color(c)),
+  youngWillow: ["#a9c45e", "#b8d06c", "#9ab852", "#c0d474"].map((c) => new THREE.Color(c)),
+  youngLawn: ["#9fbd55", "#8db04a", "#adc760", "#97b650"].map((c) => new THREE.Color(c)),
   photinia: ["#a3281f", "#c0392b", "#6c2a1c", "#2f4a26", "#b4321f"].map((c) => new THREE.Color(c)),
   bronze: new THREE.Color("#5b3a26"),
   bronzeEdge: new THREE.Color("#3e2a1e"),
