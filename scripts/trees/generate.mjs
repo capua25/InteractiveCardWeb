@@ -30,20 +30,26 @@ await build({
   logLevel: "error",
 });
 fs.writeFileSync(path.join(scratch, "index.html"), '<!doctype html><html><body><script type="module" src="bundle.js"></script></body></html>');
+// Only the two generated files are served (an explicit map, never a path built from the request), on loopback only.
+const FILES = {
+  "/": { file: path.join(scratch, "index.html"), type: "text/html" },
+  "/index.html": { file: path.join(scratch, "index.html"), type: "text/html" },
+  "/bundle.js": { file: path.join(scratch, "bundle.js"), type: "text/javascript" },
+};
 const server = http
   .createServer((req, res) => {
-    const file = path.join(scratch, req.url === "/" ? "index.html" : req.url.split("?")[0]);
-    if (!fs.existsSync(file)) return res.writeHead(404).end();
-    res.writeHead(200, { "content-type": file.endsWith(".js") ? "text/javascript" : "text/html" });
-    fs.createReadStream(file).pipe(res);
+    const entry = FILES[new URL(req.url ?? "/", "http://localhost").pathname];
+    if (!entry) return res.writeHead(404).end();
+    res.writeHead(200, { "content-type": entry.type });
+    fs.createReadStream(entry.file).pipe(res);
   })
-  .listen(0);
+  .listen(0, "127.0.0.1");
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 try {
   const page = await browser.newPage();
   page.on("pageerror", (e) => console.error("pageerror", e.message));
-  await page.goto(`http://localhost:${server.address().port}/`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(() => window.__ready, null, { timeout: 120000 });
 
   const manifest = { generator: "scripts/trees/generate.mjs", library: "@dgreenheck/ez-tree (MIT)", variants: {}, textures: {} };
