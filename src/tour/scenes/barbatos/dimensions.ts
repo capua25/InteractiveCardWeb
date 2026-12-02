@@ -57,7 +57,7 @@ export type BarbatosDimensions = {
     z: number[];
   };
   // Desde el muro izquierdo interior hasta `frontGap` antes del frente de la chimenea.
-  carpet: { width: number; fromLeftWall: number; chimneyGap: number };
+  carpet: { width: number; fromEntrepiso: number; chimneyGap: number }; // fromEntrepiso: luz entre el frente del entrepiso y el borde -x de la alfombra
   // A la izquierda del salón.
   // Ventana angosta del frente, ventana horizontal del fondo y zócalo del fondo (fracción del alto).
   annex: {
@@ -229,7 +229,7 @@ export const BARBATOS_DIMENSIONS: BarbatosDimensions = {
     unit: { w: 0.3, h: 0.55, d: 0.8 },
     z: [-2.1, 2.1], // uno a cada lado del bloque exterior
   },
-  carpet: { width: 1.8, fromLeftWall: 0.2, chimneyGap: 0.3 },
+  carpet: { width: 1.8, fromEntrepiso: 0.3, chimneyGap: 0.3 },
   annex: {
     width: 6,
     heightRatio: 1.1,

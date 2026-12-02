@@ -1,26 +1,12 @@
 import * as THREE from "three";
-import type { QualityTier, SceneElement } from "@/tour/types";
+import type { SceneElement } from "@/tour/types";
 import type { BarbatosLayout } from "../layout";
-import { addStar, CardBuilder } from "@/tour/engine/cards";
-import { LAVENDER_ATLAS } from "@/tour/engine/foliage-textures";
+import { createTreeMaterials } from "@/tour/engine/procedural-trees/materials";
+import { LAVENDER, lavenderGeometry } from "./trees/lavender";
+import { TREE_DETAIL } from "./trees/common";
 
+export { LAVENDER };
 const STONE_SQUASH = 0.6;
-// Mata de lavanda: tarjetas verticales cruzadas (más en desktop) con la vista lateral de la textura y una tarjeta
-// horizontal a media altura con la vista desde arriba, que tapa la "estrella" de las cruzadas vista desde lo alto.
-export const LAVENDER = { width: 0.85, height: 0.8, cards: { high: 5, medium: 5, low: 4 }, top: { y: 0.55, width: 0.8 } } as const;
-
-/** Geometría de una mata (compartida por el InstancedMesh), base en y=0: `cards` laterales + 1 horizontal. */
-function lavenderGeometry(tier: QualityTier): THREE.BufferGeometry {
-  const { width: w, height: h, top } = LAVENDER;
-  const b = new CardBuilder();
-  addStar(b, new THREE.Vector3(), LAVENDER.cards[tier], w, h, 0, 0.6, LAVENDER_ATLAS.side);
-  const s = w * top.width;
-  b.add({
-    center: new THREE.Vector3(0, h * top.y, 0), normal: new THREE.Vector3(0, 1, 0), up: new THREE.Vector3(1, 0, 0),
-    width: s, height: s, bendFrom: new THREE.Vector3(0, -h * 0.3, 0), bend: 0.5, uv: LAVENDER_ATLAS.top,
-  });
-  return b.geometry();
-}
 
 function instanced(geo: THREE.BufferGeometry, material: THREE.Material, matrices: THREE.Matrix4[]): THREE.InstancedMesh {
   const mesh = new THREE.InstancedMesh(geo, material, matrices.length);
@@ -29,7 +15,7 @@ function instanced(geo: THREE.BufferGeometry, material: THREE.Material, matrices
   return mesh;
 }
 
-// Borde de piedras (aplastadas, sobre el pedregullo) y lavandas (tarjetas cruzadas), todo instanciado: 2 draw calls.
+// Borde de piedras (aplastadas, sobre el pedregullo) y lavandas (matas 3D procedurales), todo instanciado: 2 draw calls.
 export const forecourt: SceneElement<BarbatosLayout> = {
   id: "forecourt",
   build({ layout: l, materials, tier }) {
@@ -47,7 +33,10 @@ export const forecourt: SceneElement<BarbatosLayout> = {
     const scaleOf = (i: number) => 0.8 + 0.45 * ((i * 0.618) % 1);
     const up = new THREE.Vector3(0, 1, 0);
     const bushes = l.forecourt.lavender.map((p, i) => m.compose(new THREE.Vector3(p.x, 0, p.z), q.setFromAxisAngle(up, i * 1.7), new THREE.Vector3(1, 1, 1).multiplyScalar(scaleOf(i))).clone());
-    g.add(instanced(lavenderGeometry(tier), materials("lavender"), bushes));
+    const lavender = instanced(lavenderGeometry(tier), createTreeMaterials().foliage, bushes);
+    lavender.name = "lavender";
+    if (!TREE_DETAIL[tier].leafShadows) lavender.userData.noShadow = true; // igual que el follaje del parque
+    g.add(lavender);
     return g;
   },
 };

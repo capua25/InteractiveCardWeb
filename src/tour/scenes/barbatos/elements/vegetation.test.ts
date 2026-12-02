@@ -46,8 +46,8 @@ describe("vegetación procedural 3D", () => {
     }
     expect((foliage.material as THREE.MeshStandardMaterial).side).toBe(THREE.DoubleSide);
   });
-  it("no usa los materiales de tarjetas del motor", () => {
-    for (const m of veg("high").all) for (const k of ["trunk", "leaves", "willow", "photinia", "phormium"] as const) expect(m.material).not.toBe(ctx.materials(k));
+  it("no usa el material de tronco del motor (color por vértice)", () => {
+    for (const m of veg("high").all) for (const k of ["trunk"] as const) expect(m.material).not.toBe(ctx.materials(k));
   });
   it("triángulos: alto > medio > bajo y cada nivel dentro del presupuesto de vegetación", () => {
     const [h, m, l] = TIERS.map((t) => triangles(veg(t).bark) + triangles(veg(t).foliage));

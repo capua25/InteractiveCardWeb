@@ -48,8 +48,14 @@ const size = (m: THREE.Object3D) => new THREE.Box3().setFromObject(m).getSize(ne
 // y, con la columna corrida 1,5 m (entrepiso y barra más largos: 3 correas, postes de baranda), 18 263, y 18 275 con el 4.º panel LED de la cocina más larga. El nivel bajo no
 // puede pesar más que eso.
 const LOW_TRIANGLES_BEFORE = 18_275;
+// Las lavandas del frente son vegetación 3D procedural (T4): se cuentan aparte (elements.test.ts), no en el edificio.
+const withoutLavender = (obj: THREE.Object3D) => {
+  const out = obj.clone();
+  out.getObjectByName("lavender")?.removeFromParent();
+  return out;
+};
 const sceneTriangles = (tier: QualityTier) =>
-  ELEMENTS.filter((e) => e.id !== "vegetation").reduce((sum, e) => sum + triangles(build(e.id, tier)), 0);
+  ELEMENTS.filter((e) => e.id !== "vegetation").reduce((sum, e) => sum + triangles(withoutLavender(build(e.id, tier))), 0);
 
 describe("S2: la columna acanalada queda cerca de la ventana de 3 × 3 (fotos 06 y 07)", () => {
   const S = L.south;

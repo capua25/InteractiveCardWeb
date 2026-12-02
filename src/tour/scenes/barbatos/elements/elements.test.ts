@@ -6,8 +6,9 @@ import { BARBATOS_DIMENSIONS } from "../dimensions";
 import { BARBATOS_LAYOUT, computeLayout } from "../layout";
 import { CURTAIN_ROLLED_SCALE } from "@/tour/engine/curtains";
 import { ELEMENTS } from "./index";
-import { LAVENDER_ATLAS } from "@/tour/engine/foliage-textures";
+import { LAVENDER_TRIANGLES } from "@/tour/engine/budgets";
 import { LAVENDER } from "./forecourt";
+import { LAVENDER_DETAIL } from "./trees/lavender";
 
 const ctx = { ...createTestEngineContext(), layout: BARBATOS_LAYOUT };
 
@@ -84,7 +85,7 @@ describe("ELEMENTS de Barbato's", () => {
     for (let i = 0; i < pos.count; i += 7) expect(uv.getX(i)).toBeCloseTo(pos.getX(i) / 2.5, 6);
   });
 
-  it("forecourt: 2 InstancedMesh (piedras, lavandas en tarjetas) y ningún mesh suelto", () => {
+  it("forecourt: 2 InstancedMesh (piedras, lavandas 3D) y ningún mesh suelto", () => {
     const obj = ELEMENTS.find((e) => e.id === "forecourt")!.build(ctx);
     const instanced: THREE.InstancedMesh[] = [];
     let plain = 0;
@@ -92,9 +93,9 @@ describe("ELEMENTS de Barbato's", () => {
       if ((o as THREE.InstancedMesh).isInstancedMesh) instanced.push(o as THREE.InstancedMesh);
       else if ((o as THREE.Mesh).isMesh) plain++;
     });
-    expect(instanced.map((m) => [m.material, m.count])).toEqual([
-      [ctx.materials("gabion"), BARBATOS_LAYOUT.forecourt.border.length],
-      [ctx.materials("lavender"), BARBATOS_LAYOUT.forecourt.lavender.length],
+    expect(instanced.map((m) => [m.material === ctx.materials("gabion") ? "gabion" : "lavender", m.count])).toEqual([
+      ["gabion", BARBATOS_LAYOUT.forecourt.border.length],
+      ["lavender", BARBATOS_LAYOUT.forecourt.lavender.length],
     ]);
     expect(plain).toBe(0);
   });
@@ -297,13 +298,14 @@ describe("ELEMENTS de Barbato's", () => {
     const lav = (detail: QualityTier) => {
       let found: THREE.InstancedMesh | undefined;
       ELEMENTS.find((e) => e.id === "forecourt")!.build({ ...ctx, tier: detail }).traverse((o) => {
-        if ((o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).material === ctx.materials("lavender")) found = o as THREE.InstancedMesh;
+        if ((o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).name === "lavender") found = o as THREE.InstancedMesh;
       });
       return found!;
     };
-    it.each(["high", "low"] as const)("cada mata son tarjetas cruzadas (%s) en las posiciones del layout, con escala variable", (detail) => {
+    const tris = (m: THREE.InstancedMesh) => m.geometry.index!.count / 3;
+    it.each(["high", "medium", "low"] as const)("cada mata es geometría 3D (%s) en las posiciones del layout, con escala variable", (detail) => {
       const m = lav(detail);
-      expect(m.geometry.getAttribute("position").count / 4).toBe(LAVENDER.cards[detail] + 1);
+      expect(m.count).toBe(BARBATOS_LAYOUT.forecourt.lavender.length);
       const mat = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
       const scales = new Set<number>();
       BARBATOS_LAYOUT.forecourt.lavender.forEach((pt, i) => {
@@ -314,34 +316,55 @@ describe("ELEMENTS de Barbato's", () => {
       });
       expect(scales.size).toBeGreaterThan(3);
     });
-    it("una tarjeta horizontal a media altura con la vista desde arriba tapa la estrella de las cruzadas", () => {
-      const g = lav("low").geometry;
-      const pos = g.getAttribute("position"), uv = g.getAttribute("uv");
-      const flat: number[] = [];
-      for (let c = 0; c < pos.count / 4; c++) {
-        const ys = [0, 1, 2, 3].map((k) => pos.getY(c * 4 + k));
-        if (Math.max(...ys) - Math.min(...ys) < 1e-6) flat.push(c);
-      }
-      expect(flat).toHaveLength(1);
-      const c = flat[0];
-      expect(pos.getY(c * 4)).toBeCloseTo(LAVENDER.height * LAVENDER.top.y, 5);
-      for (let k = 0; k < 4; k++) {
-        expect(uv.getX(c * 4 + k)).toBeLessThanOrEqual(LAVENDER_ATLAS.top[2] + 1e-6);
-        expect(uv.getY(c * 4 + k)).toBeLessThanOrEqual(LAVENDER_ATLAS.top[3] + 1e-6);
-      }
-      // vista desde arriba: la tapa cubre el cruce (0, 0) y llega a ≥ 3/4 del alcance horizontal de las cruzadas
-      const xs = [0, 1, 2, 3].map((k) => pos.getX(c * 4 + k)), zs = [0, 1, 2, 3].map((k) => pos.getZ(c * 4 + k));
-      expect(Math.min(...xs)).toBeLessThan(0);
-      expect(Math.max(...xs)).toBeGreaterThan(0);
-      expect(Math.min(...zs)).toBeLessThan(0);
-      expect(Math.max(...zs)).toBeGreaterThan(0);
-      let reach = 0;
-      for (let k = 0; k < pos.count; k++) if (Math.floor(k / 4) !== c) reach = Math.max(reach, Math.hypot(pos.getX(k), pos.getZ(k)));
-      expect(Math.min(Math.max(...xs), Math.max(...zs))).toBeGreaterThanOrEqual(0.75 * reach * Math.SQRT1_2);
+    it.each(["high", "medium", "low"] as const)("%s: sin tarjetas ni texturas (color por vértice, sin uv ni alphaTest) y con volumen real", (detail) => {
+      const m = lav(detail);
+      const mat = m.material as THREE.MeshStandardMaterial;
+      expect(mat.vertexColors).toBe(true);
+      expect(mat.map).toBeNull();
+      expect(mat.alphaTest).toBe(0);
+      expect(m.geometry.getAttribute("uv")).toBeUndefined();
+      expect(m.geometry.getAttribute("color")).toBeDefined();
+      // las tarjetas de antes eran 6 quads = 12 triángulos de plano; una mata 3D lleva tallos (tubos) y decenas de brotes
+      expect(tris(m)).toBeGreaterThan(80);
+      // tallos con sección (≥ 3 lados): hay puntos del tallo fuera del plano de cualquier tarjeta
+      const b = new THREE.Box3().setFromBufferAttribute(m.geometry.getAttribute("position") as THREE.BufferAttribute);
+      expect(b.max.y - b.min.y).toBeGreaterThan(LAVENDER.height * 0.8);
+      expect(Math.min(b.max.x - b.min.x, b.max.z - b.min.z)).toBeGreaterThan(LAVENDER.width * 0.6);
     });
-    it("desktop lleva más tarjetas que celulares y el material recorta por alphaTest", () => {
-      expect(LAVENDER.cards.high).toBeGreaterThan(LAVENDER.cards.low);
-      expect((lav("low").material as THREE.MeshStandardMaterial).alphaTest).toBe(0.5);
+    it.each(["high", "medium", "low"] as const)("%s: la mata queda dentro de su huella (radio ancho/2, alto) con base en el suelo", (detail) => {
+      const pos = lav(detail).geometry.getAttribute("position");
+      let maxR = 0, maxY = 0, minY = Infinity;
+      for (let i = 0; i < pos.count; i++) {
+        maxR = Math.max(maxR, Math.hypot(pos.getX(i), pos.getZ(i)));
+        maxY = Math.max(maxY, pos.getY(i));
+        minY = Math.min(minY, pos.getY(i));
+      }
+      expect(maxR).toBeLessThanOrEqual(LAVENDER.width / 2 + 1e-6);
+      expect(maxY).toBeLessThanOrEqual(LAVENDER.height + 1e-6);
+      expect(minY).toBeGreaterThanOrEqual(0);
+    });
+    it("alto > medio > bajo en triángulos, y los brotes son violetas y las hojas verde grisáceo", () => {
+      expect(tris(lav("high"))).toBeGreaterThan(tris(lav("medium")));
+      expect(tris(lav("medium"))).toBeGreaterThan(tris(lav("low")));
+      expect(LAVENDER_DETAIL.high.stems).toBeGreaterThan(LAVENDER_DETAIL.low.stems);
+      const col = lav("high").geometry.getAttribute("color");
+      let purple = 0, green = 0;
+      for (let i = 0; i < col.count; i++) {
+        const r = col.getX(i), g = col.getY(i), b = col.getZ(i);
+        if (b > g && r > g * 0.9) purple++;
+        else if (g > r && g > b) green++;
+      }
+      expect(purple).toBeGreaterThan(col.count * 0.2);
+      expect(green).toBeGreaterThan(col.count * 0.1);
+    });
+    it.each(["high", "medium", "low"] as const)("%s: todas las matas juntas caben en el presupuesto de triángulos de lavanda", (detail) => {
+      const m = lav(detail);
+      expect(tris(m) * m.count).toBeLessThanOrEqual(LAVENDER_TRIANGLES[detail]);
+    });
+    it("low no proyecta sombras (igual que el follaje del parque); high y medium sí", () => {
+      expect(lav("low").userData.noShadow).toBe(true);
+      expect(lav("medium").userData.noShadow).toBeUndefined();
+      expect(lav("high").userData.noShadow).toBeUndefined();
     });
   });
 

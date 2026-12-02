@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { foliageShader } from "../materials";
 
 // Materials for the procedural vegetation. Colour comes from vertex colours (linear), so there are no textures to
-// load and one material serves every species. The tint (blue > 1) compensates the warm sunset light, like the
-// textured foliage materials in materials.ts. Foliage reuses `foliageShader` (crown normals on both faces, no
+// load and one material serves every species. The tint (blue > 1) compensates the warm sunset light, like the grass
+// and plaster materials in materials.ts. Foliage reuses `foliageShader` (crown normals on both faces, no
 // specular halo against the low sun).
 const tint = (r: number, g: number, b: number) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
 

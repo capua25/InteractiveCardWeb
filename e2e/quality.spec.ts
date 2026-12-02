@@ -14,20 +14,56 @@ async function openTourWith(page: import("@playwright/test").Page, search: strin
   return dialog.locator("canvas[data-draw-calls]");
 }
 
+type Measured = { drawCalls: number; triangles: number; textureMB: number };
+const readAll = async (canvas: import("@playwright/test").Locator): Promise<Measured> => {
+  const read = async (name: string) => Number(await canvas.getAttribute(`data-${name}`));
+  return { drawCalls: await read("draw-calls"), triangles: await read("triangles"), textureMB: await read("texture-mb") };
+};
+
+// Cada nivel se mide en las tres situaciones del recorrido: Afuera (vista aérea), Adentro (vista interior) y caminando
+// (en horizontal, donde el walker entra). Todas deben caber en el mismo presupuesto del nivel.
 for (const tier of ["high", "medium", "low"] as const) {
-  test(`?quality=${tier}: monta ese nivel y la vista Afuera cabe en su presupuesto`, async ({ page }) => {
+  test(`?quality=${tier}: monta ese nivel y Afuera, Adentro y caminando caben en su presupuesto`, async ({ page }) => {
     const canvas = await openTourWith(page, `?quality=${tier}`);
     await expect(canvas).toHaveAttribute("data-quality", tier);
-    const read = async (name: string) => Number(await canvas.getAttribute(`data-${name}`));
-    const measured = { drawCalls: await read("draw-calls"), triangles: await read("triangles"), textureMB: await read("texture-mb") };
-    test.info().annotations.push({ type: `renderer-info ${tier}`, description: JSON.stringify(measured) });
+    const dialog = page.getByRole("dialog", { name: "Recorrido 3D de Barbato's" });
     const budget = TIER_BUDGETS[tier];
-    expect(measured.drawCalls).toBeGreaterThan(0);
-    expect(measured.drawCalls).toBeLessThanOrEqual(budget.drawCalls);
-    expect(measured.triangles).toBeLessThanOrEqual(budget.triangles);
-    expect(measured.textureMB).toBeLessThanOrEqual(budget.textureMB);
+    const check = (view: string, m: Measured) => {
+      test.info().annotations.push({ type: `renderer-info ${tier} ${view}`, description: JSON.stringify(m) });
+      expect(m.drawCalls, `${view}: draw calls`).toBeGreaterThan(0);
+      expect(m.drawCalls, `${view}: draw calls`).toBeLessThanOrEqual(budget.drawCalls);
+      expect(m.triangles, `${view}: triangles`).toBeGreaterThan(0);
+      expect(m.triangles, `${view}: triangles`).toBeLessThanOrEqual(budget.triangles);
+      expect(m.textureMB, `${view}: texture MB`).toBeLessThanOrEqual(budget.textureMB);
+    };
+
+    check("afuera", await readAll(canvas));
+
+    const adentro = dialog.getByRole("button", { name: "Adentro" });
+    await adentro.tap();
+    await expect(adentro).toHaveAttribute("aria-pressed", "true");
+    check("adentro", await readAll(canvas));
+
+    await page.setViewportSize({ width: 915, height: 412 });
+    await dialog.getByRole("button", { name: "Caminar" }).tap();
+    await expect(canvas).toHaveAttribute("data-walk-pose", /.+/);
+    check("caminando", await readAll(canvas));
   });
 }
+
+test("cada nivel pesa menos que el anterior: triángulos y draw calls de Afuera", async ({ page }) => {
+  const afuera: Record<string, Measured> = {};
+  for (const tier of ["high", "medium", "low"] as const) {
+    const canvas = await openTourWith(page, `?quality=${tier}`);
+    await expect(canvas).toHaveAttribute("data-quality", tier);
+    afuera[tier] = await readAll(canvas);
+  }
+  expect(afuera.high.triangles).toBeGreaterThan(afuera.medium.triangles);
+  expect(afuera.medium.triangles).toBeGreaterThan(afuera.low.triangles);
+  expect(afuera.high.drawCalls).toBeGreaterThanOrEqual(afuera.medium.drawCalls);
+  expect(afuera.medium.drawCalls).toBeGreaterThan(afuera.low.drawCalls); // low sin sombras: sin la pasada de sombras
+  expect(afuera.high.textureMB).toBeGreaterThanOrEqual(afuera.medium.textureMB);
+});
 
 test("?quality= inválido se ignora y el nivel sale del dispositivo (SwiftShader: low)", async ({ page }) => {
   const canvas = await openTourWith(page, "?quality=ultra");

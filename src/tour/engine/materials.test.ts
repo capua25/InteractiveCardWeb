@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { createMaterials } from "./materials";
 import { barbatosScene } from "../scenes/barbatos";
-import { FOLIAGE_KEYS, foliageShader } from "./materials";
+import { foliageShader } from "./materials";
 import { TEXTURE_KEYS, type Textures } from "./textures";
 
 const fakeTextures = Object.fromEntries(
@@ -59,22 +59,10 @@ describe("materials", () => {
     });
   });
 
-  it("el follaje es de tarjetas recortadas: alphaTest 0.5, sin blending, escribe profundidad, doble cara", () => {
-    for (const k of FOLIAGE_KEYS) {
-      expect(M(k), k).toMatchObject({ alphaTest: 0.5, alphaToCoverage: false, transparent: false, depthWrite: true, side: THREE.DoubleSide, flatShading: false });
-      expect(typeof M(k).onBeforeCompile, k).toBe("function");
-    }
-  });
-
-  it("cada follaje usa su textura de canvas (la misma instancia: se genera una vez)", () => {
-    const maps = { leaves: "leaves", willow: "willow", photinia: "photiniaLeaves", phormium: "flax", lavender: "lavender" } as const;
-    for (const [k, t] of Object.entries(maps)) expect(M(k as never).map, k).toBe(fakeTextures[t]);
-  });
-
   // se parchea el shader real de MeshStandardMaterial (three 0.186), no un texto armado a mano
   const patched = () => {
     const shader = { fragmentShader: THREE.ShaderLib.standard.fragmentShader };
-    M("leaves").onBeforeCompile(shader as never, null as never);
+    foliageShader(shader);
     return shader.fragmentShader;
   };
 

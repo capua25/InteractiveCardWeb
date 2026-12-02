@@ -375,9 +375,10 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
     units: ac.z.map((z) => ({ x: padX, y: ac.pad.h + ac.unit.h / 2, z, ...ac.unit })),
   };
 
-  // Alfombra: desde el muro izquierdo interior hasta chimneyGap antes del frente de la chimenea.
+  // Alfombra: desde `fromEntrepiso` delante del frente del entrepiso (no pasa por debajo de él ni de la columna acanalada)
+  // hasta chimneyGap antes del frente de la chimenea.
   const carpet = {
-    x0: -hx + T + d.carpet.fromLeftWall,
+    x0: -hx + T + d.south.entrepiso.depth + d.carpet.fromEntrepiso,
     x1: chimneyX - c.depth / 2 - d.carpet.chimneyGap,
     width: d.carpet.width,
   };

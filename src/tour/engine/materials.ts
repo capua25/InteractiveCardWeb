@@ -7,19 +7,13 @@ export type MaterialKey =
   | "ceiling" | "wood" | "carpet" | "chair" | "trunk" | "wallLow"
   | "hearth" | "sconce" | "bulb" | "fire" | "glass"
   | "greyStucco" | "annexStucco" | "frameGray" | "frostedGlass" | "nylon" | "canvas" | "sand" | "woodDark" | "gabion"
-  | "leaves" | "willow" | "photinia" | "phormium" | "lavender" | "acWhite" | "mannequin"
+  | "acWhite" | "mannequin"
   | "trim" | "brass" | "block" | "fluted" | "marble" | "panelWhite" | "led" | "steel" | "greenWall" | "mannequinSkin" | "mannequinHair" | "mannequinPants" | "mannequinShoes";
 
-// Follaje en tarjetas: recorte por alphaTest (sin blending, escribe profundidad, sombra recortada por el mismo
-// alphaTest en el depth material automático de three). Corte duro, sin alpha-to-coverage: el MSAA del renderer
-// alcanza para el borde y no hay franjas semitransparentes que dependan del mipmap.
-export const FOLIAGE_KEYS = ["leaves", "willow", "photinia", "phormium", "lavender"] as const satisfies readonly MaterialKey[];
-const FOLIAGE_ALPHA_TEST = 0.5;
-
 // Ajustes de shader del follaje:
-// - Las tarjetas traen normales dobladas hacia afuera de la copa (sombreado de volumen). three invierte la normal en
+// - Las hojas traen normales dobladas hacia afuera de la copa (sombreado de volumen). three invierte la normal en
 //   las caras traseras de un material DoubleSide: acá se omite ese giro para que ambas caras usen la normal de la copa.
-// - Sin especular: con el sol bajo detrás de los árboles, el Fresnel de las tarjetas vistas de canto pintaba un halo
+// - Sin especular: con el sol bajo detrás de los árboles, el Fresnel de las hojas vistas de canto pintaba un halo
 //   amarillo pálido en el borde de las copas. Las hojas quedan mate (solo difusa).
 // Si una versión nueva de three renombra lo que se parchea, falla al cargar el módulo (no en silencio).
 function mustContain(text: string, part: string, where: string): string {
@@ -122,12 +116,6 @@ export function createMaterials(
     sand: { color: "#b5c0d2", roughness: 1 },
     woodDark: { color: "#2a2c34", roughness: 0.7 },
     gabion: { map: T.stone, color: tint(2.3, 2.3, 2.5), roughness: 0.9 },
-    // follaje: la textura trae el color; el tinte (azul > 1) compensa la luz cálida como en el pasto
-    leaves: { map: T.leaves, color: tint(0.74, 1, 1.45), roughness: 0.9 },
-    willow: { map: T.willow, color: tint(0.62, 1, 1.7), roughness: 0.9 },
-    photinia: { map: T.photiniaLeaves, color: tint(1, 1, 1.25), roughness: 0.9 },
-    phormium: { map: T.flax, color: tint(1, 1, 1.3), roughness: 0.8 },
-    lavender: { map: T.lavender, color: tint(0.82, 1, 1.5), roughness: 1 },
     // vidrio: transparente, visible de ambos lados, con reflejo del entorno
     glass: {
       color: "#a9c2cc", roughness: 0.04, metalness: 0.1, transparent: true,
@@ -139,11 +127,6 @@ export function createMaterials(
     let m = cache.get(key);
     if (!m) {
       m = new THREE.MeshStandardMaterial(def[key]);
-      if ((FOLIAGE_KEYS as readonly MaterialKey[]).includes(key)) {
-        m.alphaTest = FOLIAGE_ALPHA_TEST;
-        m.side = THREE.DoubleSide;
-        m.onBeforeCompile = foliageShader;
-      }
       const bump = BUMP_SCALE[tier][key];
       if (bump && m.map) {
         m.bumpMap = m.map;

@@ -16,10 +16,12 @@ export type TierSettings = {
   maxAnisotropy: number; // tope; el viewer lo cruza con el de la GPU
 };
 
+// low no lleva sombras (T4, medido): la pasada de sombras duplica draw calls y triángulos del frame (low: 109 -> 70 calls,
+// 52k -> 32k triángulos al apagarla) y es lo más caro que se le puede sacar a un teléfono sin tocar la geometría.
 export const TIER_SETTINGS: Record<QualityTier, TierSettings> = {
   high: { pixelRatioCap: 2, shadows: true, shadowMapSize: 2048, antialias: true, maxAnisotropy: 4 },
   medium: { pixelRatioCap: 1.5, shadows: true, shadowMapSize: 1024, antialias: true, maxAnisotropy: 4 },
-  low: { pixelRatioCap: 1, shadows: true, shadowMapSize: 512, antialias: false, maxAnisotropy: 2 },
+  low: { pixelRatioCap: 1, shadows: false, shadowMapSize: 512, antialias: false, maxAnisotropy: 2 },
 };
 
 export function qualityForTier(tier: QualityTier, dpr: number): Quality {

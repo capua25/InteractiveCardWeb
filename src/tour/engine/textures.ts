@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import type { QualityTier } from "../types";
-import { makeFoliageTextures } from "./foliage-textures";
 
 export function rng(seed: number): () => number {
   return function () {
@@ -51,13 +50,12 @@ export const STONE_TEXTURE_SIZE: Record<QualityTier, number> = { high: 512, medi
 export const TEXTURE_KEYS = [
   "stone", "ceiling", "wood", "roof", "gravel",
   "plaster", "wallLow", "cement", "grass", "carpet", "block", "fluted", "marble", "panel",
-  "leaves", "photiniaLeaves", "willow", "lavender", "flax",
 ] as const;
 export type TextureKey = (typeof TEXTURE_KEYS)[number];
 export type Textures = Record<TextureKey, THREE.Texture>;
 
-// Todas las texturas del recorrido, generadas una vez por montaje. El follaje (tarjetas con alphaTest) se dibuja a
-// 512 px en desktop y 256 px en celulares.
+// Todas las texturas del recorrido, generadas una vez por montaje. La vegetación es geometría con color por vértice:
+// no lleva texturas.
 export function makeTextures(maxAnisotropy: number, detail: QualityTier = "high"): Textures {
   const tex = (size: number, draw: (g: CanvasRenderingContext2D, s: number) => void) =>
     canvasTex(size, draw, maxAnisotropy);
@@ -262,7 +260,6 @@ export function makeTextures(maxAnisotropy: number, detail: QualityTier = "high"
 
   return {
     stone, ceiling, wood: ceiling, roof, gravel, plaster, wallLow, cement, grass, carpet, block, fluted, marble, panel,
-    ...makeFoliageTextures(detail, maxAnisotropy),
   };
 }
 

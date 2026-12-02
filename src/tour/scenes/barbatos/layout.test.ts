@@ -177,7 +177,18 @@ describe("layout de Barbato's con medidas reales", () => {
     expect(L0.trussesX).toEqual([-7.2, -3.6, 0, 3.6, 7.2]);
     close(L0.chimney.x, 8.1);
     close(L0.chimney.hearthX, 7.48);
-    expect(L0.carpet).toEqual({ x0: expect.closeTo(-8.5, 4), x1: expect.closeTo(7.2, 4), width: 1.8 });
+    // x0: ends 0.3 m before the entrepiso front (innerX -8.7 + 3 m depth), not at the -x gable
+    expect(L0.carpet).toEqual({ x0: expect.closeTo(-5.4, 4), x1: expect.closeTo(7.2, 4), width: 1.8 });
+  });
+  it("la alfombra termina antes del frente del entrepiso (con una luz chica) y no queda bajo la columna acanalada", () => {
+    const { entrepiso, column, innerX } = L0.south;
+    const gap = L0.carpet.x0 - entrepiso.x1;
+    expect(gap).toBeGreaterThanOrEqual(0.2);
+    expect(gap).toBeLessThanOrEqual(0.5);
+    expect(L0.carpet.x0).toBeGreaterThan(column.x1);
+    expect(L0.carpet.x0).toBeGreaterThan(innerX);
+    // sigue siendo una alfombra de verdad: más larga que ancha
+    expect(L0.carpet.x1 - L0.carpet.x0).toBeGreaterThan(L0.carpet.width * 3);
   });
   it("la chimenea exterior sale del hastial +x", () => {
     const { stack, flue } = L0.chimney;

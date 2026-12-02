@@ -111,8 +111,17 @@ describe("qualityForTier", () => {
   it("medium: pixel ratio hasta 1,5, sombras 1024", () => {
     expect(qualityForTier("medium", 3)).toMatchObject({ tier: "medium", pixelRatio: 1.5, shadowMapSize: 1024 });
   });
-  it("low: pixel ratio 1, sombras chicas, sin antialias", () => {
-    expect(qualityForTier("low", 3)).toMatchObject({ tier: "low", pixelRatio: 1, shadowMapSize: 512, antialias: false });
+  it("low: pixel ratio 1, sin sombras (la pasada de sombras duplicaba draw calls y triángulos: medido en T4) y sin antialias", () => {
+    expect(qualityForTier("low", 3)).toMatchObject({ tier: "low", pixelRatio: 1, shadows: false, antialias: false });
+  });
+  it("solo low prescinde de las sombras; medium y high las conservan", () => {
+    expect(TIER_SETTINGS.high.shadows).toBe(true);
+    expect(TIER_SETTINGS.medium.shadows).toBe(true);
+    expect(TIER_SETTINGS.low.shadows).toBe(false);
+  });
+  it("bajar de nivel (stepDown) a low apaga las sombras", () => {
+    const low = stepDownQuality(qualityForTier("medium", 2));
+    expect(low).toMatchObject({ tier: "low", shadows: false });
   });
   it("no sube el pixel ratio por encima del dpr real", () => {
     expect(qualityForTier("high", 1).pixelRatio).toBe(1);

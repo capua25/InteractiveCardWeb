@@ -28,8 +28,10 @@ test("Vaciar y Amoblar alternan el salón sin mover la cámara ni la persona", a
   await dialog.getByRole("button", { name: "Caminar" }).tap();
   await expect(canvas).toHaveAttribute("data-walk-pose", /.+/);
   const before = (await readPose(canvas))!;
+  // Los triángulos dependen de la vista (caminando se ve distinto que desde arriba): se compara contra el salón vacío caminando.
+  const emptyWalkTriangles = await triangles();
   await dialog.getByRole("button", { name: "Amoblar" }).tap();
-  await expect.poll(triangles).toBeGreaterThan(emptyTriangles);
+  await expect.poll(triangles).toBeGreaterThan(emptyWalkTriangles);
   expect(await readPose(canvas)).toEqual(before);
   await expect(dialog.getByRole("button", { name: "Vista aérea" })).toHaveAttribute("aria-pressed", "true");
 });
