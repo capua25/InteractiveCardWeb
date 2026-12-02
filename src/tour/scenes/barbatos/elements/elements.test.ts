@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { createTestEngineContext } from "@/tour/engine/test-context";
+import type { QualityTier } from "@/tour/types";
 import { BARBATOS_DIMENSIONS } from "../dimensions";
 import { BARBATOS_LAYOUT, computeLayout } from "../layout";
 import { CURTAIN_ROLLED_SCALE } from "@/tour/engine/curtains";
@@ -297,8 +298,8 @@ describe("ELEMENTS de Barbato's", () => {
   });
 
   describe("vegetación", () => {
-    const build = (detail: "high" | "low" = "low") => ELEMENTS.find((e) => e.id === "vegetation")!.build({ ...ctx, detail });
-    const veg = (detail: "high" | "low" = "low") => {
+    const build = (tier: QualityTier = "low") => ELEMENTS.find((e) => e.id === "vegetation")!.build({ ...ctx, tier });
+    const veg = (detail: QualityTier = "low") => {
       const out: THREE.Mesh[] = [];
       build(detail).traverse((o) => {
         if ((o as THREE.Mesh).isMesh) out.push(o as THREE.Mesh);
@@ -338,6 +339,11 @@ describe("ELEMENTS de Barbato's", () => {
       expect(cardsOf(byMaterial(meshes, "willow")[0])).toBe(v.willows.length * (C.willowDome + C.willowSkirt));
       expect(cardsOf(byMaterial(meshes, "photinia")[0])).toBe(C.photinia);
       expect(cardsOf(byMaterial(meshes, "phormium")[0])).toBe(v.phormiums.length * C.phormium);
+    });
+    it("medium arranca igual a high (misma geometría hasta que T2 las distinga)", () => {
+      expect(CARDS.medium).toEqual(CARDS.high);
+      expect(LAVENDER.cards.medium).toBe(LAVENDER.cards.high);
+      expect(cardsOf(byMaterial(veg("medium"), "leaves")[0])).toBe(cardsOf(byMaterial(veg("high"), "leaves")[0]));
     });
     it.each([["high", CARDS.high.sapling], ["low", CARDS.low.sapling]] as const)("cada arbolito lleva sus tarjetas (%s: %i) y desktop lleva más en total", (detail, n) => {
       const vs = worldVertices(byMaterial(veg(detail), "leaves")[0]);
@@ -528,9 +534,9 @@ describe("ELEMENTS de Barbato's", () => {
   });
 
   describe("lavandas", () => {
-    const lav = (detail: "high" | "low") => {
+    const lav = (detail: QualityTier) => {
       let found: THREE.InstancedMesh | undefined;
-      ELEMENTS.find((e) => e.id === "forecourt")!.build({ ...ctx, detail }).traverse((o) => {
+      ELEMENTS.find((e) => e.id === "forecourt")!.build({ ...ctx, tier: detail }).traverse((o) => {
         if ((o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).material === ctx.materials("lavender")) found = o as THREE.InstancedMesh;
       });
       return found!;

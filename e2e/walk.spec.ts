@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { TIER_BUDGETS } from "../src/tour/engine/budgets";
 import { openTour, readPose } from "./helpers";
 
 type Point = { x: number; y: number };
@@ -49,7 +50,8 @@ test("Caminar en vertical muestra el aviso; en horizontal aparece el joystick y 
   await expect.poll(async () => Number(await canvas.getAttribute("data-draw-calls"))).toBeGreaterThan(0);
   const drawCalls = Number(await canvas.getAttribute("data-draw-calls"));
   test.info().annotations.push({ type: "draw-calls", description: String(drawCalls) });
-  expect(drawCalls).toBeLessThan(150);
+  const tier = (await canvas.getAttribute("data-quality")) as keyof typeof TIER_BUDGETS;
+  expect(drawCalls).toBeLessThanOrEqual(TIER_BUDGETS[tier].drawCalls);
 });
 
 test.describe("con prefers-reduced-motion", () => {

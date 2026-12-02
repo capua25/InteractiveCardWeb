@@ -16,7 +16,7 @@ export function createLights(layout: BarbatosLayout, quality: Quality): THREE.Ob
   const target = new THREE.Vector3(0, 0, layout.lot.centerZ);
   sun.target.position.copy(target);
   sun.position.copy(target).addScaledVector(SUN_DIRECTION, 1.3);
-  sun.castShadow = true;
+  sun.castShadow = quality.shadows;
   sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
   Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 20, bottom: -16, near: 5, far: 140 });
   sun.shadow.bias = -0.0004;

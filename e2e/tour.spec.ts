@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { TIER_BUDGETS } from "../src/tour/engine/budgets";
 import { isThreeChunk, openCard, openTour, trackThreeChunks } from "./helpers";
 
 test("/barbatos responde 200 con el h1 Barbato's", async ({ page }) => {
@@ -111,14 +112,15 @@ test("atrás cierra el visor y la página sigue en /barbatos", async ({ page }) 
   await expect.poll(() => page.evaluate(() => history.state?.venueTour ?? null)).toBeNull();
 });
 
-test("la vista Afuera dibuja menos de 150 draw calls", async ({ page }) => {
+test("la vista Afuera dibuja dentro del presupuesto de draw calls de su nivel", async ({ page }) => {
   const dialog = await openTour(page);
   const canvas = dialog.locator("canvas[data-draw-calls]");
   await expect(canvas).toHaveCount(1);
   const drawCalls = Number(await canvas.getAttribute("data-draw-calls"));
   test.info().annotations.push({ type: "draw-calls", description: String(drawCalls) });
+  const tier = (await canvas.getAttribute("data-quality")) as keyof typeof TIER_BUDGETS;
   expect(drawCalls).toBeGreaterThan(0);
-  expect(drawCalls).toBeLessThan(150);
+  expect(drawCalls).toBeLessThanOrEqual(TIER_BUDGETS[tier].drawCalls);
 });
 
 test("sin WebGL muestra el fallback y no baja three", async ({ page }) => {

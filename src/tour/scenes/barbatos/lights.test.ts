@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { qualityForTier } from "@/tour/engine/quality";
 import { BARBATOS_LAYOUT } from "./layout";
 import { createLights } from "./lights";
 
-const lights = createLights(BARBATOS_LAYOUT, { pixelRatio: 1.5, shadowMapSize: 1024, antialias: true, maxAnisotropy: 4, detail: "low" });
+const lights = createLights(BARBATOS_LAYOUT, qualityForTier("medium", 3));
 
 describe("createLights", () => {
   it("hemisférica cálida del v6", () => {

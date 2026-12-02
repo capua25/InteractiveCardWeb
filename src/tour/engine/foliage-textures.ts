@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { GeometryDetail } from "../types";
+import type { QualityTier } from "../types";
 import { rng } from "./textures";
 
 // Texturas de follaje para tarjetas con alphaTest: dibujadas en canvas una sola vez por montaje (el viewer las crea
@@ -9,7 +9,7 @@ import { rng } from "./textures";
 
 export type FoliageKey = "leaves" | "photiniaLeaves" | "willow" | "lavender" | "flax";
 
-export const FOLIAGE_TEXTURE_SIZE: Record<GeometryDetail, number> = { high: 512, low: 256 };
+export const FOLIAGE_TEXTURE_SIZE: Record<QualityTier, number> = { high: 512, medium: 512, low: 256 };
 
 type Draw = (g: CanvasRenderingContext2D, s: number) => void;
 
@@ -354,7 +354,7 @@ const flax: Draw = (g, s) => {
   }
 };
 
-export function makeFoliageTextures(detail: GeometryDetail, maxAnisotropy: number): Record<FoliageKey, THREE.DataTexture> {
+export function makeFoliageTextures(detail: QualityTier, maxAnisotropy: number): Record<FoliageKey, THREE.DataTexture> {
   const size = FOLIAGE_TEXTURE_SIZE[detail];
   const tex = (draw: Draw) => alphaTexture(size, draw, maxAnisotropy);
   return {

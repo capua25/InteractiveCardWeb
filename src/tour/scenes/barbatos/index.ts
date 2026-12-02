@@ -1,5 +1,6 @@
 import { assembleElements } from "../../engine/assemble";
-import { detectQuality } from "../../engine/quality";
+import { createAdaptiveViewer } from "../../engine/adaptive";
+import { detectQualitySelection } from "../../engine/quality";
 import { createViewer } from "../../engine/viewer";
 import type { MountOptions, TourController, TourScene } from "../../types";
 import { ROOF_COLOR } from "./dimensions";
@@ -21,5 +22,10 @@ export const barbatosScene: TourScene = {
 };
 
 export function mount(container: HTMLElement, options: MountOptions): TourController {
-  return createViewer(container, barbatosScene, detectQuality(), options);
+  // Nivel por dispositivo (o `?quality=`); sin `?quality=` el visor baja solo si los frames son lentos.
+  const { quality, pinned } = detectQualitySelection();
+  return createAdaptiveViewer((q, onFrame) => createViewer(container, barbatosScene, q, { ...options, onFrame }), quality, {
+    adaptive: !pinned,
+    onFatal: options.onContextLost,
+  });
 }

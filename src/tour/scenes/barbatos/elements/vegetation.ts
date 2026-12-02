@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { addColumn, addCrown, addStar, CardBuilder, limb, mergeAll } from "@/tour/engine/cards";
 import { FLAX_ATLAS } from "@/tour/engine/foliage-textures";
 import { rng } from "@/tour/engine/textures";
-import type { GeometryDetail, SceneElement } from "@/tour/types";
+import type { QualityTier, SceneElement } from "@/tour/types";
 import type { BarbatosLayout } from "../layout";
 
 // álamos contra el muro −x: columnas anchas que se tocan con las vecinas (cortina continua, como en las fotos). El
@@ -54,8 +54,10 @@ export function treeCrowns(l: BarbatosLayout): Crown[] {
 // En celulares hay menos tarjetas pero más grandes (`scale`), para que las copas se vean igual de llenas.
 export const CARDS = {
   high: { sapling: 14, tall: 30, poplar: 64, poplarBase: 18, wallRow: 24, willowDome: 16, willowSkirt: 30, photinia: 44, phormium: 4, trunk: 7, branches: 3, limbs: 7, scale: 1 },
+  // Hoy medium es igual a high (T2 reemplaza las tarjetas por árboles 3D y ahí se distinguen).
+  medium: { sapling: 14, tall: 30, poplar: 64, poplarBase: 18, wallRow: 24, willowDome: 16, willowSkirt: 30, photinia: 44, phormium: 4, trunk: 7, branches: 3, limbs: 7, scale: 1 },
   low: { sapling: 9, tall: 18, poplar: 40, poplarBase: 12, wallRow: 15, willowDome: 10, willowSkirt: 20, photinia: 26, phormium: 3, trunk: 5, branches: 2, limbs: 5, scale: 1.15 },
-} as const satisfies Record<GeometryDetail, Record<string, number>>;
+} as const satisfies Record<QualityTier, Record<string, number>>;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -145,8 +147,8 @@ function photiniaShrub(trunks: THREE.BufferGeometry[], b: CardBuilder, x: number
 // (cúpula y falda de hebras colgantes), fotinia y formios. Fuera del muro no hay árboles.
 export const vegetation: SceneElement<BarbatosLayout> = {
   id: "vegetation",
-  build({ layout: l, materials, detail = "low" }) {
-    const C = CARDS[detail];
+  build({ layout: l, materials, tier }) {
+    const C = CARDS[tier];
     const v = l.vegetation;
     const R = rng(SEED);
     const trunks: THREE.BufferGeometry[] = [];

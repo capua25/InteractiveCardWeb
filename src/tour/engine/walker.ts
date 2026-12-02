@@ -18,6 +18,9 @@ export type Walker = {
   setCurtainsBlocking(blocking: boolean): void; // suma/saca curtainColliders y llama resolve
   setFurnitureBlocking(blocking: boolean): void; // ídem con furnitureColliders (por defecto bloquean)
   readonly active: boolean;
+  /** Pose actual (para reconstruir el visor sin que la persona se mueva) y su restauración; sin efecto si no se camina. */
+  pose(): { x: number; z: number; yaw: number; pitch: number };
+  setPose(p: { x: number; z: number; yaw: number; pitch: number }): void;
   dispose(): void;
 };
 
@@ -232,6 +235,16 @@ export function createWalker(o: {
     },
     get active() {
       return active;
+    },
+    pose: () => ({ x: pos.x, z: pos.z, yaw, pitch }),
+    setPose(p) {
+      if (!active) return;
+      pos = resolve({ x: p.x, z: p.z }, world);
+      yaw = p.yaw;
+      pitch = clamp(p.pitch, -PITCH_LIMIT, PITCH_LIMIT);
+      applyCamera();
+      render();
+      writePose();
     },
     dispose() {
       exit();

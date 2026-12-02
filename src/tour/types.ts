@@ -32,12 +32,22 @@ export type TourModule = { mount(container: HTMLElement, options: MountOptions):
 
 export type CameraView = { pos: Vec3; target: Vec3 };
 
-// Nivel de detalle de la geometría procedural (más segmentos en desktop, menos en celulares).
-export type GeometryDetail = "high" | "low";
+// Nivel de calidad del visor, elegido por dispositivo (engine/quality.ts) y rebajable en caliente.
+// Los elementos de la escena lo leen de `ctx.tier` y ramifican su geometría/texturas según el nivel.
+export type QualityTier = "high" | "medium" | "low";
 
-export type Quality = { pixelRatio: number; shadowMapSize: number; antialias: boolean; maxAnisotropy: number; detail: GeometryDetail };
+// Ajustes ya resueltos para un nivel y un dpr (qualityForTier): lo que consumen el visor y las luces.
+export type Quality = {
+  tier: QualityTier;
+  pixelRatio: number;
+  shadows: boolean; // false: sin shadow map (el visor no marca castShadow/receiveShadow)
+  shadowMapSize: number;
+  antialias: boolean;
+  maxAnisotropy: number;
+};
 
-export type EngineContext = { materials: MaterialFactory; textures: Textures; primitives: Primitives; detail?: GeometryDetail };
+// `tier`: nivel de calidad con el que se construye la escena (siempre presente).
+export type EngineContext = { materials: MaterialFactory; textures: Textures; primitives: Primitives; tier: QualityTier };
 
 export type BuildContext<L> = EngineContext & { layout: L };
 

@@ -2,9 +2,10 @@ import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { Quality, TourScene } from "../types";
 import { TEXTURE_KEYS as KEYS, type Textures } from "./textures";
+import type { ViewerSnapshot } from "./adaptive";
 import { clampPan, createViewer, type ViewerDeps } from "./viewer";
 
-const quality: Quality = { pixelRatio: 1.5, shadowMapSize: 1024, antialias: true, maxAnisotropy: 4, detail: "low" };
+const quality: Quality = { tier: "low", pixelRatio: 1.5, shadows: true, shadowMapSize: 1024, antialias: true, maxAnisotropy: 4 };
 
 function fakeRenderer() {
   return {
@@ -614,6 +615,89 @@ describe("createViewer caminando", () => {
     }
     expect(renderer.render).not.toHaveBeenCalled();
     expect(frames.request).toHaveBeenCalledTimes(1);
+  });
+});
+
+// OrbitControls.update() recalcula la pose por coordenadas esféricas: igual salvo ruido de coma flotante.
+function expectOrbitClose(a: ViewerSnapshot["orbit"], b: ViewerSnapshot["orbit"]) {
+  for (const k of ["position", "target"] as const) a[k].forEach((v, i) => expect(v).toBeCloseTo(b[k][i], 6));
+}
+
+describe("createViewer: niveles de calidad", () => {
+  it("la escena se construye con el nivel de la calidad en el contexto (ctx.tier)", () => {
+    const build = vi.fn(scene.build);
+    createViewer(container, { ...scene, build }, { ...quality, tier: "medium" }, { onContextLost, deps });
+    expect(build).toHaveBeenCalledWith(expect.objectContaining({ tier: "medium" }));
+    expect(createTextures).toHaveBeenCalledWith(4, "medium");
+  });
+
+  it("expone el nivel y la memoria de texturas estimada en el canvas", () => {
+    createViewer(container, scene, { ...quality, tier: "high" }, { onContextLost, deps });
+    const canvas = container.querySelector("canvas")!;
+    expect(canvas.dataset.quality).toBe("high");
+    expect(Number(canvas.dataset.textureMb)).toBeGreaterThanOrEqual(0);
+  });
+
+  it("sin sombras (shadows: false): shadow map apagado y ninguna malla proyecta ni recibe", () => {
+    createViewer(container, scene, { ...quality, shadows: false }, { onContextLost, deps });
+    expect(renderer.shadowMap.enabled).toBe(false);
+    expect(rootMesh.castShadow).toBe(false);
+    expect(rootMesh.receiveShadow).toBe(false);
+  });
+
+  it("con sombras, las mallas opacas proyectan y reciben", () => {
+    createViewer(container, scene, quality, { onContextLost, deps });
+    expect(rootMesh.castShadow && rootMesh.receiveShadow).toBe(true);
+  });
+
+  it("onFrame avisa cada frame dibujado con el reloj del motor", () => {
+    const onFrame = vi.fn();
+    const c = createViewer(container, scene, quality, { onContextLost, deps, onFrame });
+    onFrame.mockClear();
+    time = 777;
+    c.setRoofVisible(false);
+    expect(onFrame).toHaveBeenCalledWith(777);
+  });
+
+  it("snapshot refleja pose, vista, techo, mobiliario y cortinas; restore los reaplica en un visor nuevo", () => {
+    const a = createViewer(container, scene, quality, { onContextLost, deps });
+    a.setView("in");
+    a.setRoofVisible(false);
+    a.setFurnitureVisible(false);
+    a.setCurtainsOpen(false, false);
+    const snap = a.snapshot();
+    expect(snap).toMatchObject({ view: "in", roofVisible: false, furnitureVisible: false, curtainsOpen: false, walk: null });
+    snap.orbit.position.forEach((v, i) => expect(v).toBeCloseTo([-11.2, 1.75, 0][i], 6));
+    a.dispose();
+
+    const b = createViewer(container, scene, quality, { onContextLost, deps });
+    b.restore(snap);
+    const again = b.snapshot();
+    expect(again).toMatchObject({ view: snap.view, userMoved: snap.userMoved, roofVisible: false, furnitureVisible: false, curtainsOpen: false, walk: null });
+    expectOrbitClose(again.orbit, snap.orbit);
+    expect(furnitureGroup.visible).toBe(false);
+    expect(curtainGroup.visible).toBe(true);
+  });
+
+  it("restore reanuda la caminata en la misma pose y, al volver a aérea, a la pose aérea previa", () => {
+    const a = createViewer(container, scene, quality, { onContextLost, deps });
+    a.setView("in");
+    a.setWalking(true);
+    a.setWalkInput(0, 1);
+    for (let i = 0; i < 30; i++) runFrame(16);
+    a.setWalkInput(0, 0);
+    const snap = a.snapshot();
+    expect(snap.walk).not.toBeNull();
+    const pose = container.querySelector("canvas")!.dataset.walkPose;
+    a.dispose();
+
+    const b = createViewer(container, scene, quality, { onContextLost, deps });
+    b.restore(snap);
+    expect(container.querySelector("canvas")!.dataset.walkPose).toBe(pose);
+    expectOrbitClose(b.snapshot().orbit, snap.orbit);
+    b.setWalking(false);
+    expect(b.snapshot()).toMatchObject({ view: "in", walk: null });
+    expectOrbitClose(b.snapshot().orbit, snap.orbit);
   });
 });
 

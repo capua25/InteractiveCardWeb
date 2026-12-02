@@ -30,4 +30,12 @@ describe("assembleElements", () => {
     expect(curtains[0].parent).toBe(root);
     expect(root.getObjectByName("a")!.userData.noMerge).toBeUndefined();
   });
+
+  it("pasa el contexto (con ctx.tier) a cada elemento", () => {
+    const seen: string[] = [];
+    const probe: SceneElement<null> = { id: "p", build: (ctx) => (seen.push(ctx.tier), new THREE.Group()) };
+    assembleElements([probe], { ...createTestEngineContext("medium"), layout: null });
+    assembleElements([probe], { ...createTestEngineContext(), layout: null });
+    expect(seen).toEqual(["medium", "low"]);
+  });
 });

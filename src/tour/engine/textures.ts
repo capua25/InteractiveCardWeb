@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { GeometryDetail } from "../types";
+import type { QualityTier } from "../types";
 import { makeFoliageTextures } from "./foliage-textures";
 
 export function rng(seed: number): () => number {
@@ -54,7 +54,7 @@ export type Textures = Record<TextureKey, THREE.Texture>;
 
 // Todas las texturas del recorrido, generadas una vez por montaje. El follaje (tarjetas con alphaTest) se dibuja a
 // 512 px en desktop y 256 px en celulares.
-export function makeTextures(maxAnisotropy: number, detail: GeometryDetail = "high"): Textures {
+export function makeTextures(maxAnisotropy: number, detail: QualityTier = "high"): Textures {
   const tex = (size: number, draw: (g: CanvasRenderingContext2D, s: number) => void) =>
     canvasTex(size, draw, maxAnisotropy);
 
@@ -267,7 +267,7 @@ export function makeTextures(maxAnisotropy: number, detail: GeometryDetail = "hi
 // renderer nuevo las vuelve a subir solo, porque three re-sube una textura liberada al usarla de nuevo.
 const shared = new Map<string, { textures: Textures; users: number }>();
 
-export function acquireTextures(maxAnisotropy: number, detail: GeometryDetail = "high"): Textures {
+export function acquireTextures(maxAnisotropy: number, detail: QualityTier = "high"): Textures {
   const key = `${detail}|${maxAnisotropy}`;
   let entry = shared.get(key);
   if (!entry) {

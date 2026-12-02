@@ -1,19 +1,21 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import type { Bounds, MountOptions, Quality, TourController, TourScene, TourView } from "../types";
+import type { Bounds, MountOptions, Quality, TourScene, TourView } from "../types";
+import type { ViewerHandle, ViewerSnapshot } from "./adaptive";
 import { createCurtainRig, type FrameScheduler } from "./curtains";
 import { clampTarget, resolveViewPose } from "./camera";
 import { createMaterials } from "./materials";
 import { mergeByMaterial } from "./merge";
 import { createPrimitives } from "./primitives";
+import { estimateTextureMB } from "./texture-memory";
 import { acquireTextures, releaseTextures, type Textures } from "./textures";
 import { createWalker } from "./walker";
 
 export type ViewerDeps = {
   createRenderer(quality: Quality): THREE.WebGLRenderer;
   createEnvironment(renderer: THREE.WebGLRenderer): { texture: THREE.Texture; dispose(): void };
-  createTextures(maxAnisotropy: number, detail: Quality["detail"]): Textures;
+  createTextures(maxAnisotropy: number, tier: Quality["tier"]): Textures;
   releaseTextures(textures: Textures): void;
   frames: FrameScheduler;
 };
@@ -53,13 +55,16 @@ export function clampPan(target: THREE.Vector3, position: THREE.Vector3, bounds:
 
 // Visor con render on demand: solo se dibuja en `change` de los controles, resize, setView,
 // setRoofVisible y setCurtainsOpen (que corre un rAF solo durante la animación). Sin damping.
+// `onFrame(now)` avisa cada frame dibujado (lo usa la red de seguridad de FPS, engine/adaptive.ts);
+// snapshot()/restore() permiten reemplazar el visor por otro de menor calidad sin que se note.
+// El canvas expone lo medido en data-*: draw-calls, triangles, quality (nivel) y texture-mb (estimado).
 // Caminando, el walker toma la cámara (OrbitControls deshabilitado) y su rAF vive solo con entrada.
 export function createViewer(
   container: HTMLElement,
   tourScene: TourScene,
   quality: Quality,
-  options: MountOptions & { deps?: Partial<ViewerDeps> },
-): TourController {
+  options: MountOptions & { deps?: Partial<ViewerDeps>; onFrame?(now: number): void },
+): ViewerHandle {
   const deps: ViewerDeps = { ...defaultDeps, ...options.deps };
 
   const renderer = deps.createRenderer(quality);
@@ -85,9 +90,9 @@ export function createViewer(
     throw error;
   }
 
-  function mountViewer(): TourController {
+  function mountViewer(): ViewerHandle {
     renderer.setPixelRatio(quality.pixelRatio);
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = quality.shadows;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.1;
@@ -100,7 +105,7 @@ export function createViewer(
 
     const env = deps.createEnvironment(renderer);
     undo.push(() => env.dispose());
-    const textures = deps.createTextures(Math.min(quality.maxAnisotropy, renderer.capabilities.getMaxAnisotropy()), quality.detail);
+    const textures = deps.createTextures(Math.min(quality.maxAnisotropy, renderer.capabilities.getMaxAnisotropy()), quality.tier);
     undo.push(() => {
       deps.releaseTextures(textures);
     });
@@ -121,12 +126,12 @@ export function createViewer(
         if ((o as THREE.Light).isLight) (o as THREE.Light).dispose();
       });
 
-    const { root, roofGroup, curtains } = tourScene.build({ materials, textures, primitives: createPrimitives(materials), detail: quality.detail });
+    const { root, roofGroup, curtains } = tourScene.build({ materials, textures, primitives: createPrimitives(materials), tier: quality.tier });
     mergeByMaterial(root, roofGroup);
     mergeByMaterial(roofGroup);
     root.traverse((o) => {
       const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh || mesh.userData.noShadow || Array.isArray(mesh.material)) return;
+      if (!quality.shadows || !mesh.isMesh || mesh.userData.noShadow || Array.isArray(mesh.material)) return;
       if (mesh.material.opacity === 1) mesh.castShadow = mesh.receiveShadow = true;
     });
     // Piezas que "Vaciar" esconde: se piden marcadas `furniture` (las no fusionables quedan aparte).
@@ -144,10 +149,13 @@ export function createViewer(
     controls.maxDistance = 90;
     controls.zoomToCursor = true;
 
+    canvas.dataset.quality = quality.tier;
+    canvas.dataset.textureMb = estimateTextureMB(textures).toFixed(1);
     const render = () => {
       renderer.render(scene, camera);
       canvas.dataset.drawCalls = String(renderer.info.render.calls);
       canvas.dataset.triangles = String(renderer.info.render.triangles);
+      options.onFrame?.(deps.frames.now());
     };
     const clampAndRender = () => {
       clampPan(controls.target, camera.position, tourScene.targetBounds);
@@ -157,6 +165,7 @@ export function createViewer(
     let currentView: TourView = "out";
     let userMoved = false;
     let ready = false; // el montaje ya hizo su setView inicial
+    let curtainsOpen: boolean | null = null; // último pedido de cortinas (para snapshot)
     const onChange = () => {
       userMoved = true;
       clampAndRender();
@@ -254,10 +263,11 @@ export function createViewer(
     undo.push(() => rig.dispose());
 
     let disposed = false;
-    return {
+    const controller: ViewerHandle = {
       setView,
       hasCurtains: rig.available,
       setCurtainsOpen(open, animate) {
+        curtainsOpen = open;
         rig.set(open, animate);
         // Bajas, las cortinas son pared también para quien camina.
         if (rig.available) walker?.setCurtainsBlocking(!open);
@@ -278,6 +288,37 @@ export function createViewer(
         roofGroup.visible = visible;
         render();
       },
+      snapshot(): ViewerSnapshot {
+        const orbitPosition = aerial?.position ?? camera.position;
+        const orbitTarget = aerial?.target ?? controls.target;
+        return {
+          orbit: { position: orbitPosition.toArray(), target: orbitTarget.toArray() },
+          view: aerial?.view ?? currentView,
+          userMoved: aerial?.userMoved ?? userMoved,
+          roofVisible: roofGroup.visible,
+          furnitureVisible: furniture.length === 0 || furniture[0].visible,
+          curtainsOpen,
+          walk: aerial && walker ? walker.pose() : null,
+        };
+      },
+      restore(s) {
+        if (disposed) return;
+        setView(s.view);
+        camera.position.set(...s.orbit.position);
+        controls.target.set(...s.orbit.target);
+        silentUpdate();
+        userMoved = s.userMoved;
+        roofGroup.visible = s.roofVisible;
+        if (furniture.length > 0 && !s.furnitureVisible) {
+          for (const o of furniture) o.visible = false;
+          walker?.setFurnitureBlocking(false);
+        }
+        if (s.curtainsOpen !== null) controller.setCurtainsOpen(s.curtainsOpen, false);
+        if (s.walk && walker) {
+          setWalking(true);
+          walker.setPose(s.walk);
+        } else render();
+      },
       dispose() {
         if (disposed) return;
         disposed = true;
@@ -295,5 +336,6 @@ export function createViewer(
         canvas.remove();
       },
     };
+    return controller;
   }
 }
