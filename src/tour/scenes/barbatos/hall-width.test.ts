@@ -55,8 +55,7 @@ describe("S1: el salón mide 11 m de ancho (z)", () => {
     expect(S.bar.z1).toBeCloseTo(S.kitchenDoor.z0, 6); // la barra empieza en la jamba −z de la puerta
     expect(hz - T - S.paneWindow.z1).toBeCloseTo(1.9, 6); // misma distancia al muro +z que antes (1,9 m)
     expect(S.paneWindow.z0 - S.column.z1).toBeCloseTo(0.55, 6);
-    expect(S.entrepiso.z1 - S.entrepiso.z0).toBeCloseTo(S.bar.z1 - S.bar.z0, 6); // el entrepiso mide lo que la barra (4,4 m), ya no llega a la columna
-    expect(S.entrepiso.z1).toBeCloseTo(S.kitchenDoor.z0, 6);
+    expect(S.entrepiso.z1 - S.entrepiso.z0).toBeCloseTo(6.65, 6); // largo del entrepiso: del muro −z al frente de la columna
   });
 
   it("la cocina sigue pegada al fondo y se alargó 1,5 m con el pasillo", () => {

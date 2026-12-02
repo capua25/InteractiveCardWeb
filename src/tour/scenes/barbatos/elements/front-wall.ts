@@ -11,18 +11,23 @@ export const frontWall: SceneElement<BarbatosLayout> = {
     const { hx, hz, wallHeight: WH, wallThickness: T } = l.hall;
     const d = l.frontDoor;
     const g = new THREE.Group();
-    const s = new THREE.Shape();
-    s.moveTo(-hx, 0);
-    s.lineTo(d.x - d.width / 2, 0);
-    s.lineTo(d.x - d.width / 2, d.height);
-    s.lineTo(d.x + d.width / 2, d.height);
-    s.lineTo(d.x + d.width / 2, 0);
-    s.lineTo(hx, 0);
-    s.lineTo(hx, WH);
-    s.lineTo(-hx, WH);
-    s.closePath();
-    for (const w of l.frontWindows) s.holes.push(P.rectHole(w.x - w.width / 2, w.sill, w.x + w.width / 2, w.sill + w.height));
-    const wall = linedWall(P, s, T, "start");
+    // contorno del muro entre x = ±xe; el revoque llega a la esquina (xe = hx) y el bloque solo a las caras interiores de los hastiales
+    const outline = (xe: number) => {
+      const s = new THREE.Shape();
+      s.moveTo(-xe, 0);
+      s.lineTo(d.x - d.width / 2, 0);
+      s.lineTo(d.x - d.width / 2, d.height);
+      s.lineTo(d.x + d.width / 2, d.height);
+      s.lineTo(d.x + d.width / 2, 0);
+      s.lineTo(xe, 0);
+      s.lineTo(xe, WH);
+      s.lineTo(-xe, WH);
+      s.closePath();
+      for (const w of l.frontWindows) s.holes.push(P.rectHole(w.x - w.width / 2, w.sill, w.x + w.width / 2, w.sill + w.height));
+      return s;
+    };
+    const s = outline(hx);
+    const wall = linedWall(P, s, T, "start", undefined, outline(hx - T));
     wall.position.z = hz - T;
     g.add(wall);
     for (const w of l.frontWindows) g.add(P.frame("z", w.x, hz - T / 2, w.sill, w.width, w.height, T, { tier, sill: { side: 1 } }));

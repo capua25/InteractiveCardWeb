@@ -140,10 +140,10 @@ describe("S2: elementos del hastial sur", () => {
     expect(meshesWith(obj, "fluted").length).toBeGreaterThan(0);
   });
 
-  it("entrepiso: marco negro a ~2.7 m con baranda, cielorraso de madera y 3 m de fondo, del muro −z al final de la barra", () => {
+  it("entrepiso: marco negro a ~2.7 m con baranda, cielorraso de madera y hasta la barra en x, del muro −z al frente de la columna", () => {
     const obj = build("entrepiso");
     const e = S.entrepiso;
-    expect(e.x1 - e.x0).toBeCloseTo(3, 6);
+    expect(e.x1 - e.x0).toBeCloseTo(S.bar.x1 - S.innerX, 1); // sale del hastial hasta la barra (≈ 1,65 m)
     expect(near(e.x0, -hx + T)).toBe(true);
     expect(near(e.z0, -(hz - T))).toBe(true);
     const wood = boxOf(meshesWith(obj, "wood"));
@@ -154,7 +154,7 @@ describe("S2: elementos del hastial sur", () => {
     expect(metal.max.y).toBeGreaterThan(3.5); // baranda
     expect(metal.max.y).toBeLessThan(3.9);
     expect(near(metal.min.z, e.z0, 0.06)).toBe(true);
-    // la columna acanalada ya no es parte del entrepiso (es exenta): ver column.ts
+    // la columna acanalada es su propio elemento (column.ts)
     expect(meshesWith(obj, "fluted")).toHaveLength(0);
     const fl = boxOf(meshesWith(build("column"), "fluted"));
     expect(fl.max.y).toBeLessThanOrEqual(2.75);
@@ -265,8 +265,8 @@ describe("S3 (south doors): the gable has exactly 2 doors, 1 pass window and the
     const hit = ray.intersectObject(obj, true).find((h) => meshesWithMaterial(h.object, "fluted"));
     expect(hit).toBeDefined();
     expect(hit!.point.x).toBeCloseTo(col.x1, 3);
-    // the column is freestanding: the entrepiso stops at the bar and never reaches it
-    expect(S.entrepiso.z1).toBeLessThan(col.z0);
+    // the entrepiso front stays aligned with the column front
+    expect(S.entrepiso.z1).toBeCloseTo(col.z1, 6);
   });
 
   it("the kitchen door opens onto the open hall: the bar ends on its -z side and never overlaps it", () => {

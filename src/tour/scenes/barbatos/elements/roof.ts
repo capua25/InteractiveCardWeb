@@ -1,13 +1,12 @@
 import * as THREE from "three";
 import type { SceneElement } from "@/tour/types";
 import type { BarbatosLayout } from "../layout";
-import { eaveGutters } from "./gutters";
 import { roofSheet } from "./roof-sheet";
 import { slopePlanes } from "./slopes";
 
 // Dos faldones de chapa (vuelan lo que diga `roof` en hastiales y aleros) + cielorraso. En medium y high la chapa es
-// acanalada y lleva cumbrera (cubrejunta y caballete redondo), tabica de alero de 4 cm de espesor, rastreles claros en los
-// hastiales (foto 01), y la canaleta del alero del frente con sus ménsulas y las dos bajadas con codos.
+// acanalada y lleva cumbrera (cubrejunta y caballete redondo), tabica de alero de 4 cm de espesor y rastreles claros en los
+// hastiales (foto 01). No lleva canaletas ni bajadas: ninguna foto las muestra.
 export const roof: SceneElement<BarbatosLayout> = {
   id: "roof",
   group: "roof",
@@ -37,7 +36,6 @@ export const roof: SceneElement<BarbatosLayout> = {
       g.add(ceil);
     }
     if (tier !== "low") {
-      g.add(eaveGutters(P, materials, l, tier));
       // caballete redondo sobre la cumbrera: tapa la unión de las dos chapas
       const [front] = slopePlanes(l.hall);
       const p0 = front.center.clone().addScaledVector(front.normal, 0.12).add(new THREE.Vector3(0, 0, 0.12));

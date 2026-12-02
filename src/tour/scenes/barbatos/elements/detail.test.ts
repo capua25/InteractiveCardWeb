@@ -81,9 +81,7 @@ describe("S2: la columna acanalada queda cerca de la ventana de 3 × 3 (fotos 06
     expect(S.corridor.z0 - S.kitchenDoor.z1).toBeCloseTo(0.35, 6);
     expect(S.bar.z1).toBeCloseTo(S.kitchenDoor.z0, 6);
     expect(S.bar.z0).toBeCloseTo(S.entrepiso.z0, 6);
-    // la columna es exenta: el entrepiso termina en la barra y no llega hasta ella
-    expect(S.entrepiso.z1).toBeCloseTo(S.bar.z1, 6);
-    expect(S.column.z0).toBeGreaterThan(S.entrepiso.z1);
+    expect(S.entrepiso.z1).toBeCloseTo(S.column.z1, 6);
   });
 });
 

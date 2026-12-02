@@ -6,17 +6,17 @@
 // así que en high y medium cada triángulo de un caster se mide dos veces; low no tiene sombras. `textureMB` es la
 // memoria estimada de las texturas del motor (incluye mipmaps), `data-texture-mb`.
 // Máximos medidos (Afuera casi siempre): high 115 calls / 186 344 tri / 4.6 MB; medium 115 / 100 188 / 3.6; low 70 / 31 911 / 3.6.
-// Tras el detalle de modelo de T1 (sillas, mesas, puertas, canaletas, pérgola, lámparas, muros, zócalo; ver
-// odd/tasks/tour-model-geometry-and-volumetric-trees.md): high 119 calls / 242 084 tri; medium 119 / 125 452; low 70 / 32 127
-// (con la vegetación de antes; la de T2 la reconcilia el coordinador). Sube high y medium (calls 132 -> 137, triángulos
-// 215 000 -> 279 000 y 116 000 -> 145 000); low no se toca.
+// Tras el detalle de modelo de T1 (sillas, mesas, puertas, pérgola, lámparas, muros, zócalo; ver
+// odd/tasks/tour-model-geometry-and-volumetric-trees.md), sin canaletas (ninguna foto las muestra): high 118 calls / 240 496 tri;
+// medium 118 / 124 196; low 70 / 32 199 (con la vegetación de antes; la de T2 la reconcilia el coordinador). Sube high y medium
+// (calls 132 -> 136, triángulos 215 000 -> 277 000 y 116 000 -> 143 000); low no se toca.
 import type { QualityTier } from "../types";
 
 export type TierBudget = { drawCalls: number; triangles: number; textureMB: number };
 
 export const TIER_BUDGETS: Record<QualityTier, TierBudget> = {
-  high: { drawCalls: 137, triangles: 279_000, textureMB: 5.5 },
-  medium: { drawCalls: 137, triangles: 145_000, textureMB: 4.2 },
+  high: { drawCalls: 136, triangles: 277_000, textureMB: 5.5 },
+  medium: { drawCalls: 136, triangles: 143_000, textureMB: 4.2 },
   low: { drawCalls: 81, triangles: 37_000, textureMB: 4.2 },
 };
 

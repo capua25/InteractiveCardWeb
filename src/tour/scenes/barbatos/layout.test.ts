@@ -177,8 +177,8 @@ describe("layout de Barbato's con medidas reales", () => {
     expect(L0.trussesX).toEqual([-7.2, -3.6, 0, 3.6, 7.2]);
     close(L0.chimney.x, 8.1);
     close(L0.chimney.hearthX, 7.48);
-    // x0: ends 0.3 m before the entrepiso front (innerX -8.7 + 3 m depth), not at the -x gable
-    expect(L0.carpet).toEqual({ x0: expect.closeTo(-5.4, 4), x1: expect.closeTo(7.2, 4), width: 1.8 });
+    // x0: ends 0.3 m before the entrepiso front (innerX -8.7 + 1.65 m depth, up to the bar face), not at the -x gable
+    expect(L0.carpet).toEqual({ x0: expect.closeTo(-6.75, 4), x1: expect.closeTo(7.2, 4), width: 1.8 });
   });
   it("la alfombra termina antes del frente del entrepiso (con una luz chica) y no queda bajo la columna acanalada", () => {
     const { entrepiso, column, innerX } = L0.south;

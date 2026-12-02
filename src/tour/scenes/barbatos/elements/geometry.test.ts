@@ -170,69 +170,40 @@ describe("S1: puertas con bastidor, paneles, bisagras y manijas", () => {
   });
 });
 
-describe("S1: canaletas con ménsulas y bajadas con codos", () => {
-  it.each(RICH)("%s: una canaleta en el alero del frente, a lo largo de todo el salón, con ménsulas", (tier) => {
-    const roof = build("roof", tier);
-    const gutter = named(roof, "gutter");
-    expect(gutter).toHaveLength(1);
-    const size = bbox(gutter[0]).getSize(new THREE.Vector3());
-    expect(size.x).toBeGreaterThanOrEqual(2 * L.hall.hx);
-    expect(size.y).toBeLessThan(0.15);
-    expect(bbox(gutter[0]).min.z).toBeGreaterThan(L.hall.hz); // cuelga por fuera del muro, del alero
-    expect(named(roof, "gutter-hanger").length).toBeGreaterThanOrEqual(2 * 12);
+describe("S3: el entrepiso sobresale del hastial solo hasta la barra (ancho = profundidad en x), y su largo en z no cambia", () => {
+  // Correcto: "el balcón ese que hay adentro del salón llega hasta la barra nomás de ancho" = cuánto sale hacia el salón (x),
+  // no cuánto mide a lo largo del hastial (z, que sigue yendo del muro −z al frente de la columna acanalada).
+  it("en el layout: del muro −z al frente de la columna; el frente (x) a ≤ 0,1 m de la cara de la barra que mira al salón", () => {
+    expect(S.entrepiso.z0).toBeCloseTo(-(L.hall.hz - L.hall.wallThickness), 6);
+    expect(S.entrepiso.z1).toBeCloseTo(S.column.z1, 6);
+    expect(S.entrepiso.z1 - S.entrepiso.z0).toBeCloseTo(6.65, 6);
+    expect(Math.abs(S.entrepiso.x1 - S.bar.x1)).toBeLessThanOrEqual(0.1);
+    expect(S.entrepiso.x1 - S.entrepiso.x0).toBeLessThan(2); // ya no se mete 3 m en el salón
+    expect(S.entrepiso.x0).toBeCloseTo(S.innerX, 6);
+    expect(S.entrepiso.x1).toBeGreaterThan(S.bar.x0); // sigue cubriendo la barra (los péndulos cuelgan de su cielorraso)
   });
-  it.each(RICH)("%s: dos bajadas verticales con codo a 45° arriba y abajo, pegadas al muro del frente", (tier) => {
-    const roof = build("roof", tier);
-    const runs = named(roof, "downpipe-run");
-    expect(runs).toHaveLength(2);
-    for (const run of runs) {
-      const verticals = named(run, "downpipe");
-      expect(verticals.length).toBeGreaterThanOrEqual(2);
-      expect(named(run, "elbow-diagonal")).toHaveLength(2);
-      expect(named(run, "elbow").length).toBeGreaterThanOrEqual(2);
-      const b = bbox(run);
-      expect(b.min.y).toBeLessThan(1);
-      expect(b.max.y).toBeGreaterThan(L.hall.wallHeight - 0.5);
-      expect(b.min.z).toBeGreaterThan(L.hall.hz); // sin entrar al muro
-    }
-    expect(Math.abs(bbox(runs[0]).min.x + bbox(runs[1]).max.x)).toBeLessThan(0.01); // simétricas
-  });
-  it("low: ni canaleta ni bajadas", () => {
-    const roof = build("roof", "low");
-    expect(named(roof, "gutter")).toHaveLength(0);
-    expect(named(roof, "downpipe-run")).toHaveLength(0);
-  });
-});
-
-describe("S3: el entrepiso llega solo hasta el final de la barra", () => {
-  it("en el layout, el entrepiso va del muro −z al extremo +z de la barra, que es la jamba −z de la puerta de la cocina", () => {
-    expect(S.entrepiso.z0).toBeCloseTo(S.bar.z0, 6);
-    expect(S.entrepiso.z1).toBeCloseTo(S.bar.z1, 6);
-    expect(S.entrepiso.z1).toBeCloseTo(S.kitchenDoor.z0, 6);
-    expect(S.entrepiso.z1 - S.entrepiso.z0).toBeCloseTo(S.bar.z1 - S.bar.z0, 6);
-  });
-  it.each(["low", "medium", "high"] as const)("%s: toda la geometría del entrepiso (viga frontal, baranda, postes, cielorraso) cae en el largo de la barra", (tier) => {
+  it.each(["low", "medium", "high"] as const)("%s: toda la geometría del entrepiso cae entre el muro −z y el frente de la columna en z, y no pasa de su frente en x", (tier) => {
     const b = bbox(build("entrepiso", tier));
-    expect(b.min.z).toBeGreaterThanOrEqual(S.bar.z0 - 1e-6);
-    expect(b.max.z).toBeLessThanOrEqual(S.bar.z1 + 1e-6);
-    expect(b.min.z).toBeCloseTo(S.bar.z0, 2);
-    expect(b.max.z).toBeCloseTo(S.bar.z1, 2);
+    expect(b.min.z).toBeGreaterThanOrEqual(S.entrepiso.z0 - 1e-6);
+    expect(b.max.z).toBeLessThanOrEqual(S.entrepiso.z1 + 1e-6);
+    expect(b.min.z).toBeCloseTo(S.entrepiso.z0, 2);
+    expect(b.max.z).toBeCloseTo(S.entrepiso.z1, 2);
+    expect(b.min.x).toBeGreaterThanOrEqual(S.innerX - 1e-6);
+    expect(b.max.x).toBeLessThanOrEqual(S.entrepiso.x1 + 0.05 + 1e-6); // las alas de la viga frontal salen 4 cm
+    expect(b.max.x).toBeLessThanOrEqual(S.bar.x1 + 0.15);
     const wood = new THREE.Box3();
     for (const m of withMaterial(build("entrepiso", tier), "wood", tier)) wood.expandByObject(m);
-    expect(wood.max.z).toBeCloseTo(S.bar.z1, 6); // cielorraso
-    for (const p of S.entrepiso.posts) {
-      expect(p.z - 0.05).toBeGreaterThanOrEqual(S.entrepiso.z0 - 1e-6);
-      expect(p.z + 0.05).toBeLessThanOrEqual(S.entrepiso.z1 + 1e-6);
-    }
+    expect(wood.max.z).toBeCloseTo(S.entrepiso.z1, 6); // cielorraso
+    expect(wood.max.x).toBeCloseTo(S.entrepiso.x1, 6);
+    for (const p of S.entrepiso.posts) expect(p.x).toBeCloseTo(S.entrepiso.x1 - 0.05, 6); // los postes siguen el frente
   });
-  it("la columna acanalada sigue donde estaba, exenta: nada del entrepiso la toca", () => {
+  it("la columna acanalada vuelve a sostener el frente del entrepiso: su cara del salón y su frente (z) coinciden con los de él, y sigue tapando el pasillo", () => {
     const col = bbox(build("column", "low"));
+    expect(col.max.x).toBeCloseTo(S.entrepiso.x1, 6);
+    expect(col.max.z).toBeCloseTo(S.entrepiso.z1, 6);
     expect(col.min.z).toBeCloseTo(S.column.z0, 6);
-    expect(col.max.z).toBeCloseTo(S.column.z1, 6);
-    expect(col.min.x).toBeCloseTo(S.column.x0, 6);
-    expect(col.max.x).toBeCloseTo(S.column.x1, 6);
-    expect((S.column.z0 + S.column.z1) / 2).toBeCloseTo((S.corridor.z0 + S.corridor.z1) / 2, 6); // sigue tapando el pasillo
-    expect(S.column.z0).toBeGreaterThan(bbox(build("entrepiso", "high")).max.z + 0.5);
+    expect((S.column.z0 + S.column.z1) / 2).toBeCloseTo((S.corridor.z0 + S.corridor.z1) / 2, 6);
+    expect(S.column.x0).toBeGreaterThan(S.innerX); // se para en el salón, delante del hueco
   });
 });
 
@@ -311,5 +282,26 @@ describe("S1: low no engorda", () => {
     }, 0);
     expect(total).toBeLessThanOrEqual(18_275);
     expect(total).toBeGreaterThan(17_500);
+  });
+});
+
+describe("fix: la capa de bloque de los muros largos no llega al plano exterior de los hastiales", () => {
+  const { hx, wallThickness: T } = L.hall;
+  it.each(["front-wall", "back-wall"])("%s: el bloque termina en las caras interiores de los hastiales (|x| <= hx − T), no en el plano exterior", (id) => {
+    const b = new THREE.Box3();
+    for (const m of withMaterial(build(id, "low"), "block", "low")) b.expandByObject(m);
+    expect(b.isEmpty()).toBe(false);
+    expect(b.max.x).toBeLessThanOrEqual(hx - T + 1e-6);
+    expect(b.min.x).toBeGreaterThanOrEqual(-(hx - T) - 1e-6);
+  });
+  it.each(["front-wall", "back-wall"])("%s: el revoque sigue hasta la esquina (|x| = hx) y conserva la cara interior de bloque completa entre hastiales", (id) => {
+    const plaster = new THREE.Box3();
+    for (const m of withMaterial(build(id, "low"), "plaster", "low")) plaster.expandByObject(m);
+    expect(plaster.max.x).toBeCloseTo(hx, 6);
+    expect(plaster.min.x).toBeCloseTo(-hx, 6);
+    const block = new THREE.Box3();
+    for (const m of withMaterial(build(id, "low"), "block", "low")) block.expandByObject(m);
+    expect(block.max.x).toBeCloseTo(hx - T, 6);
+    expect(block.min.x).toBeCloseTo(-(hx - T), 6);
   });
 });

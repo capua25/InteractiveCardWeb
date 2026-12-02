@@ -253,7 +253,7 @@ describe("caminar en Barbato's", () => {
 describe("hastial sur: barra, columna y entrepiso", () => {
   const S = L.south;
   const behindBar = { x: (-hx + T + S.bar.x0) / 2, z: (S.bar.z0 + S.bar.z1) / 2 };
-  const frontOfBar = { x: (S.bar.x1 + S.entrepiso.x1) / 2, z: (S.bar.z0 + S.bar.z1) / 2 };
+  const frontOfBar = { x: S.bar.x1 + S.bar.topOverhang + 0.5, z: (S.bar.z0 + S.bar.z1) / 2 }; // el frente del entrepiso cae sobre la barra: se mide desde ella
 
   it("la barra, la columna acanalada y los postes del entrepiso bloquean, con y sin mobiliario", () => {
     for (const w of [world, emptyHall]) {
@@ -271,16 +271,6 @@ describe("hastial sur: barra, columna y entrepiso", () => {
     expect(isFree(kitchenDoorFront, world)).toBe(true);
     expect(fromSpawn.has(kitchenDoorFront)).toBe(true);
     expect(reachable(emptyHall, W.spawn).has(kitchenDoorFront)).toBe(true);
-  });
-
-  it("S3: entre el extremo de la barra y la columna exenta no hay postes del entrepiso y se camina, con y sin mobiliario", () => {
-    expect(Math.max(...S.entrepiso.posts.map((p) => p.z))).toBeLessThanOrEqual(S.entrepiso.z1 - 0.05 + 1e-9); // ningún poste más allá del final del entrepiso
-    const gapZ = (S.bar.z1 + S.column.z0) / 2;
-    for (const w of [world, emptyHall]) {
-      expect(isFree({ x: S.column.x1 - 0.2, z: gapZ }, w), "bajo el borde del entrepiso, entre la barra y la columna").toBe(true);
-      expect(isFree({ x: S.column.x1 + 0.4, z: S.column.z0 + 0.1 }, w)).toBe(true);
-    }
-    expect(reachable(emptyHall, W.spawn).has({ x: S.column.x1 - 0.2, z: gapZ })).toBe(true);
   });
 
   it("las filas de mesas dejan un pasillo de ≥ 1.2 m hasta la huella del entrepiso y la barra", () => {
@@ -322,7 +312,7 @@ describe("hastial sur: puertas (S3 south doors)", () => {
   it("the restroom corridor is reached by going around the column that screens it, and the column blocks the straight line", () => {
     for (const w of [world, emptyHall]) {
       const r = reachable(w, W.spawn);
-      expect(r.has({ x: -7.5, z: corridorZ }), "in front of the opening").toBe(true);
+      expect(r.has({ x: (S.innerX + S.column.x0) / 2, z: corridorZ }), "in front of the opening, between the gable and the column").toBe(true);
       expect(r.has({ x: -9.5, z: corridorZ }), "inside the corridor").toBe(true);
     }
     // walking straight at the opening along its axis stops at the column

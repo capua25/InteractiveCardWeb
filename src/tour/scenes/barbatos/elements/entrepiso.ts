@@ -7,8 +7,8 @@ const RAIL = 0.05;
 const RAIL_SPACING = 1.5;
 
 // Entrepiso de acero negro a `level`: viga frontal, vigas de borde, correas bajo un cielorraso de madera, piso fino y
-// baranda arriba. Apoya en el hastial sur y en dos postes. Ocupa solo el largo de la barra: del muro −z al extremo +z de
-// la barra (la jamba −z de la puerta de la cocina). La columna acanalada que lo acompañaba es ahora exenta (column.ts).
+// baranda arriba. Apoya en el hastial sur, en dos postes y en la columna acanalada (column.ts). Va del muro −z al frente de la
+// columna y sale del hastial solo hasta la cara de la barra que mira al salón (ver layout: `south.entrepiso.x1`).
 // En medium y high las vigas llevan alas (sección en I), las correas escuadras de apoyo, los postes capitel y escuadras
 // y la baranda base, tapas y bridas; en high, además, bulones y cartelas.
 export const entrepiso: SceneElement<BarbatosLayout> = {
@@ -36,7 +36,7 @@ export const entrepiso: SceneElement<BarbatosLayout> = {
     const beamBottom = level - beam;
     for (const p of e.posts) {
       g.add(P.box(POST, beamBottom, POST, "metal", [p.x, beamBottom / 2, p.z]));
-      // el poste de la cabecera queda al ras del extremo: sus placas se achican para no pasar del largo del entrepiso
+      // las placas se achican si el poste queda cerca de un extremo, para no pasar del largo del entrepiso
       const room = Math.min(p.z - e.z0, e.z1 - p.z);
       const plateZ = Math.min(POST + 0.1, 2 * room);
       if (tier !== "low") {
@@ -83,9 +83,10 @@ export const entrepiso: SceneElement<BarbatosLayout> = {
         ...postsAlong(e.x0 + RAIL / 2, front).slice(0, -1).map((x): [number, number] => [x, end]),
       ];
       for (const [x, z] of rp) {
-        const half = Math.min(0.045, z - e.z0, e.z1 - z); // la brida no se sale del largo del entrepiso
-        g.add(P.box(0.09, 0.008, 2 * half, "metal", [x, level + 0.004, z], { noShadow: true }));
-        g.add(P.box(RAIL + 0.01, 0.012, Math.min(RAIL + 0.01, 2 * half), "metal", [x, top + RAIL / 2 + 0.006, z], { noShadow: true }));
+        const half = Math.min(0.045, z - e.z0, e.z1 - z); // la brida no se sale del largo del entrepiso...
+        const halfX = Math.min(0.045, x - e.x0); // ...ni del hastial
+        g.add(P.box(2 * halfX, 0.008, 2 * half, "metal", [x, level + 0.004, z], { noShadow: true }));
+        g.add(P.box(Math.min(RAIL + 0.01, 2 * halfX), 0.012, Math.min(RAIL + 0.01, 2 * half), "metal", [x, top + RAIL / 2 + 0.006, z], { noShadow: true }));
       }
     }
     return g;

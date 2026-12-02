@@ -3,9 +3,9 @@ import type { SceneElement } from "@/tour/types";
 import type { BarbatosLayout } from "../layout";
 import { flutedStrips } from "./fluted";
 
-// Columna acanalada negra, exenta, delante del hueco del pasillo de sanitarios (fotos 04, 06 y 07): ya no sostiene el
-// entrepiso (que llega solo hasta el final de la barra), se para sola y lo tapa de frente. En medium y high lleva
-// tapa y pie de chapa; en high, además, los listones en relieve en sus tres caras visibles.
+// Columna acanalada negra delante del hueco del pasillo de sanitarios (fotos 04, 06 y 07): sostiene el frente del
+// entrepiso (su cara del salón y su frente en z son los de él) y lo tapa de frente. En medium y high lleva tapa y pie de
+// chapa; en high, además, los listones en relieve en sus tres caras visibles.
 export const column: SceneElement<BarbatosLayout> = {
   id: "column",
   build({ layout: l, primitives: P, tier }) {

@@ -286,7 +286,7 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
   const back = (z: number) => r4(z - dz);
   const front = (z: number) => r4(z + dz);
   const ep = sw.entrepiso;
-  const epX1 = innerX + ep.depth;
+  const epX1 = innerX + sw.bar.fromWall + sw.bar.depth; // el frente del entrepiso cae sobre la cara de la barra que mira al salón
   const south: SouthLayout = {
     innerX,
     corridor: { ...span(back(sw.corridor.z), sw.corridor.width), height: sw.corridor.height },
@@ -299,7 +299,7 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
       x0: innerX,
       x1: epX1,
       z0: -(hz - T),
-      z1: back(sw.bar.z1), // llega hasta el extremo +z de la barra (jamba -z de la puerta de la cocina), no hasta la columna
+      z1: back(ep.zFront),
       level: ep.level,
       beam: ep.beam,
       railHeight: ep.railHeight,
@@ -378,7 +378,7 @@ export function computeLayout(d: BarbatosDimensions): BarbatosLayout {
   // Alfombra: desde `fromEntrepiso` delante del frente del entrepiso (no pasa por debajo de él ni de la columna acanalada)
   // hasta chimneyGap antes del frente de la chimenea.
   const carpet = {
-    x0: -hx + T + d.south.entrepiso.depth + d.carpet.fromEntrepiso,
+    x0: south.entrepiso.x1 + d.carpet.fromEntrepiso,
     x1: chimneyX - c.depth / 2 - d.carpet.chimneyGap,
     width: d.carpet.width,
   };
