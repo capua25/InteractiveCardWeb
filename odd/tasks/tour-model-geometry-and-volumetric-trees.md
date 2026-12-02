@@ -21,7 +21,7 @@ Branches: feat/tour-model-geometry-and-volumetric-trees (main checkout) and feat
 |----|-------|-------|--------|--------|
 | T1 | S1, S3 | delegated (parallel with T2) | done (verified) | 9300473, 4e73de0 |
 | T2 | S2, redirected by L5 (young sparse saplings inside + neighbour tree-line backdrop outside) | delegated (worktree feat/tour-volumetric-trees) | rejected by user (L10); redo with a downloaded/real tree model, preview first | 0c1b6df, f0a9d44 |
-| T3 | S4 (all species via ez-tree GLBs, replaces T2's procedural trees and backdrop) | delegated (worktree feat/tour-volumetric-trees) | in progress | |
+| T3 | S4 (all species via ez-tree GLBs, replaces T2's procedural trees and backdrop) | delegated (worktree feat/tour-volumetric-trees) | done, awaiting user decision on triangle cost | ceebdbc, 368175f, 3199553, ecf7968 |
 
 ## Log
 
@@ -49,3 +49,4 @@ Branches: feat/tour-model-geometry-and-volumetric-trees (main checkout) and feat
 - L10 (2026-12-02, user, verbatim, on f0a9d44 screenshots): "No están así, los arboles sobre todo los que dan al muro sur son mucho mas frondosos, y ese enfoque no se ve nada bien, descarga algun modelo de internet y replicalo, primero mostramelo"
 - L11 (parent): verified in parque-cesped.jpg: the poplars along the left wall are dense leafy columns ~4-5 m. Poly Haven has no poplar (its trees are 0.3-17 M tri); the Sketchfab Lombardy poplar is CC BY-SA, login-gated, 63k tri. Chosen for the preview: @dgreenheck/ez-tree (MIT, three.js procedural trees with textured leaves, GLB export). Isolated prototype in session scratchpad eztree/; nothing integrated until the user approves.
 - L12 (2026-12-02, user, verbatim, on the ez-tree preview): "si ahora si mejoró". T3 started: integrate ez-tree trees for all species in the trees worktree.
+- L13 (T3, writer): all species + neighbour line from 33 ez-tree GLBs (full/light/lite per tier), generator `npm run trees:generate`, shared webp textures, late-load with redraw, loader failure safe; generator static server fixed (explicit file map, loopback) after an automated security review. vitest 739 passed, tsc/lint clean, build ok, playwright 36 passed; parent re-ran src/tour tests (545 passed). RED not observed per rule (tests written after code). Rendered triangles max: high 841 636 (was ~242k), medium 369 674 (was ~125k), low 78 487 (was ~32k); budgets raised to 140/968 000, 140/425 000, 86/90 300. Downloads per tier ~2.9 / 1.3 / 0.53 MB raw (+166 kB textures). Open: user decision on cost (poplar tier down and/or thinning); quality.spec may read before GLBs load (`data-late-content` on canvas available).
